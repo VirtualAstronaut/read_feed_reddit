@@ -62,6 +62,8 @@
     hideAvatars: false,
     collapsibleFeedSidebar: true,
     feedRightSidebarCollapsed: true,
+    collapsibleSignupRail: true,
+    signupRailCollapsed: true,
     activePreset: 'clean-default',
     basePreset: 'clean-default',
   });
@@ -1552,6 +1554,47 @@
     }
   }
 
+  /**
+   * True only for Reddit's logged-out "Join the most real place" panel in the left rail:
+   * it contains sign-in flow elements and no navigation. A logged-in nav sidebar never matches.
+   * @param {Element | null} rail
+   * @returns {boolean}
+   */
+  function isSignupRail(rail) {
+    if (!rail || typeof rail.querySelector !== 'function') return false;
+    if (rail.querySelector('nav, left-nav-top-section, [aria-label*="navigation" i]')) return false;
+    return Boolean(rail.querySelector('auth-flow-sso-buttons, auth-flow-link, auth-flow-modal'));
+  }
+
+  /**
+   * Collapse state for the logged-out sign-up banner. Only Reddit's "Join Reddit"
+   * panel qualifies (never a logged-in nav sidebar); null means leave it untouched.
+   * @param {Record<string, unknown> | null} settings
+   * @param {boolean} railIsSignup
+   * @returns {'collapsed' | 'expanded' | null}
+   */
+  function resolveSignupRailState(settings, railIsSignup) {
+    if (!settings || !settings.enabled || !settings.collapsibleSignupRail || !railIsSignup) return null;
+    return settings.signupRailCollapsed ? 'collapsed' : 'expanded';
+  }
+
+  /** Page-owned state the popup never edits; a popup live update must not reset it. */
+  const PAGE_OWNED_SETTINGS = Object.freeze(['signupRailCollapsed', 'feedRightSidebarCollapsed']);
+
+  /**
+   * Merges a popup live-settings snapshot over current settings, keeping page-owned
+   * keys (remembered sidebar/banner state) when the snapshot does not include them.
+   * @param {Record<string, unknown>} current
+   * @param {Record<string, unknown>} incoming
+   */
+  function mergeLiveSettings(current, incoming) {
+    const merged = { ...incoming };
+    for (const key of PAGE_OWNED_SETTINGS) {
+      if (!(key in merged) && current && key in current) merged[key] = current[key];
+    }
+    return normalizeSettings(merged);
+  }
+
   function isElementVisible(el) {
     return hasVisibleLayout(el, true);
   }
@@ -1612,40 +1655,7 @@
       return false;
     }
 
-    /**
-     * Whether the left rail should be hidden (and its outer grid track
-     * collapsed) so the reading column centers across the full viewport.
-     * Logged-out pages render no nav toggle, so the promo rail can never be
-     * collapsed natively — hide it directly. With a toggle present, only
-     * hide when collapsed; a manually opened sidebar (expanded) is preserved.
-     * @param {string} pathname
-     * @param {ParentNode} doc
-     * @returns {boolean}
-     */
-    function syncHiddenState(pathname, doc) {
-      if (!doc) return false;
-      const rail = queryFirst('leftSidebarRail', doc);
-      if (!rail) return false;
-      const toggleBtn = findSidebarToggleButton(doc);
-      // Only trust a toggle that actually controls the left rail; unrelated
-      // aria-expanded buttons (e.g. header menus) must not flip this state.
-      const controls = toggleBtn && typeof toggleBtn.getAttribute === 'function'
-        ? (toggleBtn.getAttribute('aria-controls') || '')
-        : '';
-      const toggleId = toggleBtn && typeof toggleBtn.id === 'string' ? toggleBtn.id : '';
-      const trustedToggle = Boolean(toggleBtn) && (controls.includes('left') || toggleId.includes('left-nav'));
-      if (!trustedToggle) {
-        // No (trusted) toggle: logged-out rail cannot be collapsed natively.
-        // Rail existence is enough — visibility at one instant races mounting.
-        return true;
-      }
-      const expanded = toggleBtn.getAttribute('aria-expanded');
-      if (expanded === 'true') return false;
-      if (expanded === 'false') return true;
-      return collapsedPath === pathname;
-    }
-
-    return { maybeCollapse, resetForPath, syncHiddenState };
+    return { maybeCollapse, resetForPath };
   }
 
   /**
@@ -2093,6 +2103,7 @@
     let titlePassed = false;
     let stickyHeaderEl = null;
     let feedSidebarToggleEl = null;
+    let signupRailToggleEl = null;
     let rafScanPending = false;
     let needsFullScan = true;
     let lastPostActive = false;
@@ -2426,6 +2437,54 @@
       feedSidebarToggleEl.setAttribute('title', label);
     }
 
+    /**
+     * Left-edge button for the logged-out sign-up banner, mirroring the right-sidebar
+     * toggle: always visible while the banner exists, remembers its state in storage.
+     * @param {'collapsed' | 'expanded' | null} state
+     * @param {Element | null} rail
+     */
+    function syncSignupRailToggle(state, rail) {
+      if (!state || !document.body) {
+        if (signupRailToggleEl) {
+          signupRailToggleEl.remove();
+          signupRailToggleEl = null;
+        }
+        return;
+      }
+      if (!signupRailToggleEl || !signupRailToggleEl.isConnected) {
+        const btn = document.createElement('button');
+        btn.id = 'rcu-signup-rail-toggle';
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          const nextCollapsed = !settings.signupRailCollapsed;
+          settings = normalizeSettings({ ...settings, signupRailCollapsed: nextCollapsed });
+          applyAllState();
+          if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
+            chrome.storage.sync.set({ signupRailCollapsed: nextCollapsed });
+          }
+        });
+        document.body.appendChild(btn);
+        signupRailToggleEl = btn;
+      }
+      const collapsed = state === 'collapsed';
+      // Collapsed: right chevron at the left edge ("open"). Expanded: left chevron just
+      // past the banner's right edge ("close").
+      if (signupRailToggleEl.getAttribute('data-collapsed') !== String(collapsed) || signupRailToggleEl.childElementCount === 0) {
+        signupRailToggleEl.replaceChildren(renderChevronSvg(!collapsed));
+      }
+      let left = 16;
+      if (!collapsed && rail && typeof rail.getBoundingClientRect === 'function') {
+        const r = rail.getBoundingClientRect();
+        if (r.width > 0) left = Math.round(r.right + 8);
+      }
+      signupRailToggleEl.style.left = `${left}px`;
+      const label = collapsed ? 'Show sign-up panel' : 'Hide sign-up panel';
+      signupRailToggleEl.setAttribute('data-collapsed', String(collapsed));
+      signupRailToggleEl.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      signupRailToggleEl.setAttribute('aria-label', label);
+      signupRailToggleEl.setAttribute('title', label);
+    }
+
     function applyAllState(scanTargets = null) {
       const routeState = resolveRouteState(currentPath, document, settings, {
         postActive: lastPostActive,
@@ -2467,19 +2526,18 @@
         }
       });
 
-      runIsolated('leftSidebarHidden', () => {
-        // Post pages only: feeds keep Reddit's left sidebar (and its toggle) untouched.
-        const hideRail = Boolean(
-          settings.enabled
-          && settings.autoCollapseSidebar
-          && isPostPage(currentPath)
-          && sidebarCollapser.syncHiddenState(currentPath, document)
-        );
-        if (hideRail) {
-          document.documentElement.setAttribute('data-rcu-left-sidebar-hidden', 'true');
+      // The left sidebar is never hidden outright: auto-collapse goes through Reddit's own
+      // toggle (maybeCollapse), so its expand control always stays on screen.
+      document.documentElement.removeAttribute('data-rcu-left-sidebar-hidden');
+      runIsolated('signupRail', () => {
+        const rail = queryFirst('leftSidebarRail', document);
+        const state = resolveSignupRailState(settings, isSignupRail(rail));
+        if (state) {
+          document.documentElement.setAttribute('data-rcu-signup-rail', state);
         } else {
-          document.documentElement.removeAttribute('data-rcu-left-sidebar-hidden');
+          document.documentElement.removeAttribute('data-rcu-signup-rail');
         }
+        syncSignupRailToggle(state, rail);
       });
 
       const hasGlobalFont = Boolean(settings.enabled && resolveFontFamily(settings));
@@ -2773,7 +2831,7 @@
       chrome.runtime.onMessage.addListener((message) => {
         if (message && message.type === 'RCU_LIVE_SETTINGS' && message.settings) {
           const wasEnabled = settings.enabled;
-          settings = normalizeSettings(message.settings);
+          settings = mergeLiveSettings(settings, message.settings);
           if (!wasEnabled && settings.enabled) {
             needsFullScan = true;
           }
@@ -2869,6 +2927,9 @@
       isAutoModeratorComment,
       createAutoModCollapser,
       hidePromotedUnitsInRoot,
+      isSignupRail,
+      resolveSignupRailState,
+      mergeLiveSettings,
       getOpComments,
       computeNextOpJumpState,
       isEditableEvent,

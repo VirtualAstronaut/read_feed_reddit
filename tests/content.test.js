@@ -76,6 +76,8 @@ test('normalizeSettings fills missing or invalid values with defaults and clamps
     hideAvatars: false,
     collapsibleFeedSidebar: true,
     feedRightSidebarCollapsed: true,
+    collapsibleSignupRail: true,
+    signupRailCollapsed: true,
     activePreset: 'clean-default',
     basePreset: 'clean-default',
   };
@@ -376,45 +378,83 @@ test('createSidebarAutoCollapser finds shadow toggle button and collapses once p
   assert.equal(clickCount, 2);
 });
 
-test('syncHiddenState hides logged-out/collapsed rail but preserves a manually opened sidebar', () => {
+test('left sidebar is never hard-hidden: no hide API and no CSS that removes the rail or its toggle', () => {
   const { createSidebarAutoCollapser } = require('../content.js');
-
-  function makeDoc({ withToggle, expandedVal, railVisible = true }) {
-    const rail = {
-      getBoundingClientRect: () => (railVisible
-        ? { width: 315, height: 700, right: 315, bottom: 700 }
-        : { width: 0, height: 0, right: 0, bottom: 0 }),
-    };
-    const toggleBtn = withToggle
-      ? {
-          id: 'left-nav-drawer-button',
-          getAttribute(name) { return name === 'aria-expanded' ? expandedVal : null; },
-          click() {},
-          getBoundingClientRect: () => ({ width: 40, height: 40, right: 40, bottom: 40 }),
-        }
-      : null;
-    const headerShadow = {
-      querySelector(sel) { return sel.includes('left-nav-drawer-button') ? toggleBtn : null; },
-      querySelectorAll() { return []; },
-    };
-    const headerHost = { shadowRoot: headerShadow };
-    return {
-      querySelector(sel) { return sel === '#left-sidebar-container' ? rail : null; },
-      querySelectorAll(sel) { return sel.includes('reddit-header-large') ? [headerHost] : []; },
-    };
-  }
-
   const collapser = createSidebarAutoCollapser();
+  assert.equal(typeof collapser.maybeCollapse, 'function', 'native collapse via Reddit toggle remains');
+  assert.equal(collapser.syncHiddenState, undefined, 'hard-hide decision must not exist');
 
-  // Logged-out: no toggle exists, promo rail visible -> hide it (track collapses).
-  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: false })), true);
-  // Toggle present and expanded (manually opened) -> preserved, never hidden.
-  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: true, expandedVal: 'true' })), false);
-  // Toggle present and collapsed -> hidden so the column centers in the viewport.
-  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: true, expandedVal: 'false' })), true);
-  // Rail present but momentarily zero-size (still mounting) -> still hide
-  // when no toggle exists; visibility at one instant races the mount.
-  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: false, railVisible: false })), true);
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  // The only rule allowed to hide the rail is the logged-out sign-up banner collapse,
+  // which always comes with the #rcu-signup-rail-toggle button to reopen it.
+  const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of cssNoComments.matchAll(/([^{}]*#left-sidebar-container[^{]*)\{([^}]*)\}/g)) {
+    if (/display:\s*none/i.test(m[2])) {
+      assert.match(m[1].trim(), /^html\[data-rcu-signup-rail="collapsed"\] #left-sidebar-container$/, `ungated rail hide: ${m[1]}`);
+    }
+  }
+  assert.doesNotMatch(css, /#flex-left-nav-container[^{]*\{[^}]*display:\s*none/i);
+  assert.doesNotMatch(css, /data-rcu-left-sidebar-hidden/);
+});
+
+test('isSignupRail matches only the logged-out sign-up panel, never a logged-in nav sidebar', () => {
+  const { isSignupRail } = require('../content.js');
+  const railWith = (present) => ({
+    querySelector(sel) {
+      return sel.split(',').map((s) => s.trim()).some((s) => present.includes(s)) ? {} : null;
+    },
+  });
+  assert.equal(isSignupRail(railWith(['auth-flow-sso-buttons', 'auth-flow-link'])), true);
+  assert.equal(isSignupRail(railWith(['auth-flow-link'])), true);
+  // Logged-in sidebar: navigation present -> never treated as the banner
+  assert.equal(isSignupRail(railWith(['nav'])), false);
+  assert.equal(isSignupRail(railWith(['left-nav-top-section', 'auth-flow-link'])), false);
+  assert.equal(isSignupRail(railWith([])), false);
+  assert.equal(isSignupRail(null), false);
+});
+
+test('Collapsible Sign-Up Banner: Customize-only, on by default, collapsed by default, outside loadouts', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'popup.html'), 'utf8');
+  const customizeStart = html.indexOf('data-tab-panel="customize"');
+  const settingAt = html.indexOf('data-setting="collapsibleSignupRail"');
+  assert.ok(settingAt > 0, 'toggle exists in popup');
+  assert.ok(customizeStart > 0 && settingAt > customizeStart, 'toggle lives in the Customize tab');
+  assert.equal(html.indexOf('data-setting="signupRailCollapsed"'), -1, 'open/closed state is page-owned, not a popup control');
+
+  const popupSrc = fs.readFileSync(path.join(__dirname, '..', 'popup.js'), 'utf8');
+  assert.match(popupSrc, /STANDALONE_SETTINGS = new Set\(\['collapsibleSignupRail'\]\)/);
+  assert.doesNotMatch(popupSrc, /hideSignupRail/);
+  const { DEFAULT_SETTINGS } = require('../content.js');
+  assert.equal(DEFAULT_SETTINGS.collapsibleSignupRail, true);
+  assert.equal(DEFAULT_SETTINGS.signupRailCollapsed, true);
+  assert.equal(DEFAULT_SETTINGS.hideSignupRail, undefined);
+
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.match(css, /html\[data-rcu-signup-rail="collapsed"\] #left-sidebar-container \{\s*display: none/);
+  assert.match(css, /#rcu-signup-rail-toggle \{[^}]*position: fixed/);
+  assert.doesNotMatch(css, /#flex-left-nav-container[^{]*\{[^}]*display:\s*none/i);
+});
+
+test('resolveSignupRailState: only logged-out banner, honours setting and remembered state', () => {
+  const { resolveSignupRailState } = require('../content.js');
+  const on = { enabled: true, collapsibleSignupRail: true, signupRailCollapsed: true };
+  assert.equal(resolveSignupRailState(on, true), 'collapsed');
+  assert.equal(resolveSignupRailState({ ...on, signupRailCollapsed: false }, true), 'expanded');
+  // Logged-in nav sidebar (not a sign-up rail): untouched, no button
+  assert.equal(resolveSignupRailState(on, false), null);
+  // Feature off or extension off: banner left exactly as Reddit shows it
+  assert.equal(resolveSignupRailState({ ...on, collapsibleSignupRail: false }, true), null);
+  assert.equal(resolveSignupRailState({ ...on, enabled: false }, true), null);
+  assert.equal(resolveSignupRailState(null, true), null);
+});
+
+test('mergeLiveSettings keeps page-owned state the popup does not send', () => {
+  const { mergeLiveSettings } = require('../content.js');
+  const current = { enabled: true, signupRailCollapsed: false, feedRightSidebarCollapsed: false, readingWidth: 740 };
+  const merged = mergeLiveSettings(current, { enabled: true, readingWidth: 680 });
+  assert.equal(merged.signupRailCollapsed, false, 'remembered open banner survives a popup change');
+  assert.equal(merged.feedRightSidebarCollapsed, false);
+  assert.equal(merged.readingWidth, 680, 'popup values still win');
 });
 
 test('markFirstTopCommentInRoot tags only first depth=0 comment, never marks OP, strips legacy data-rcu-op', () => {
@@ -529,7 +569,9 @@ test('styles.css parses cleanly with balanced braces and gates all page rules be
         || sel.startsWith('html[data-rcu-feed-sidebar="collapsed"]')
         || sel.startsWith('html[data-rcu-feed-sidebar="expanded"]')
         || sel.startsWith('html[data-rcu-custom-font="true"]')
-        || sel.startsWith('html[data-rcu-left-sidebar-hidden="true"]')
+        || sel.startsWith('html[data-rcu-signup-rail="collapsed"]')
+        || sel.startsWith('html[data-rcu-signup-rail="expanded"]')
+        || sel.includes('#rcu-signup-rail-toggle')
         || sel.includes('#rcu-sticky-header')
         || sel.includes('#rcu-feed-sidebar-toggle');
       assert.equal(gated, true, `Ungated selector in styles.css: ${sel}`);
@@ -649,6 +691,7 @@ test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click 
     'autoCollapseSidebar',
     'centeredLayout',
     'collapsibleFeedSidebar',
+    'collapsibleSignupRail',
     'customFontFamily',
     'customThemeAccent',
     'customThemeBg',

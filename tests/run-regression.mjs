@@ -95,7 +95,20 @@ async function discoverExtensionId(context) {
 
 function attachErrorCollector(page, label, store) {
   page.on('pageerror', (err) => {
-    store.push({ source: `${label}:pageerror`, message: err?.stack || err?.message || String(err) });
+    const message = err?.stack || err?.message || String(err);
+    // Errors thrown entirely inside Reddit's own bundles (e.g. an intermittent
+    // "e.setVisibility is not a function" seen with and without the extension)
+    // are not extension errors. Extension failures are caught by runIsolated and
+    // surface as "[Reddit Clean UI]" console messages, handled below.
+    const frames = [...String(message).matchAll(/\((https?:\/\/[^)\s]+|chrome-extension:\/\/[^)\s]+)\)|at (https?:\/\/\S+|chrome-extension:\/\/\S+)/g)]
+      .map((m) => m[1] || m[2]);
+    const siteOnly = frames.length > 0
+      && frames.every((f) => /^https:\/\/([a-z0-9-]+\.)*(redditstatic\.com|reddit\.com)\//i.test(f));
+    if (siteOnly) {
+      console.warn(`[ignored site error on ${label}] ${String(message).split('\n')[0]}`);
+      return;
+    }
+    store.push({ source: `${label}:pageerror`, message });
   });
   page.on('console', (msg) => {
     const type = msg.type();
@@ -530,6 +543,12 @@ async function runSuite() {
           railExists: Boolean(rail),
           railShown,
           railRight: railShown ? railRect.right : 0,
+          signupRail: document.documentElement.getAttribute('data-rcu-signup-rail'),
+          signupToggleShown: (() => {
+            const b = document.getElementById('rcu-signup-rail-toggle');
+            const r = b?.getBoundingClientRect();
+            return Boolean(b && r.width > 0 && getComputedStyle(b).display !== 'none');
+          })(),
         };
       });
 
@@ -540,7 +559,12 @@ async function runSuite() {
         null,
         `Left sidebar hidden on a feed page (data-rcu-left-sidebar-hidden): ${JSON.stringify(layout)}`
       );
-      assert.ok(!layout.railExists || layout.railShown, `Left sidebar not visible on feed: ${JSON.stringify(layout)}`);
+      // The rail may only be hidden when it is the logged-out sign-up banner, collapsed
+      // behind the always-visible left toggle button.
+      assert.ok(
+        !layout.railExists || layout.railShown || (layout.signupRail === 'collapsed' && layout.signupToggleShown),
+        `Left sidebar hidden on feed without the sign-up toggle: ${JSON.stringify(layout)}`
+      );
       // Column is centered in the space to the right of the sidebar.
       assert.ok(
         layout.left !== null
@@ -995,7 +1019,27 @@ async function runSuite() {
       await redditPage.goto(amaCandidates[0], { waitUntil: 'domcontentloaded', timeout: 30000 });
       await assertNotBlockedByChallenge(redditPage);
       await waitForPostReady(redditPage);
-      await redditPage.waitForTimeout(400);
+      await redditPage.waitForTimeout(1200);
+
+      // Post pages must never hard-hide the left sidebar (or its expand control).
+      const leftRail = await redditPage.evaluate(() => {
+        const rail = document.querySelector('#left-sidebar-container');
+        const nav = document.querySelector('#flex-left-nav-container');
+        const shown = (el) => !el || (getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+        return {
+          hiddenAttr: document.documentElement.getAttribute('data-rcu-left-sidebar-hidden'),
+          railExists: Boolean(rail),
+          railShown: shown(rail),
+          navShown: shown(nav),
+          signupRail: document.documentElement.getAttribute('data-rcu-signup-rail'),
+          signupToggleShown: Boolean(document.getElementById('rcu-signup-rail-toggle')),
+        };
+      });
+      assert.ok(
+        leftRail.hiddenAttr === null && leftRail.navShown
+          && (leftRail.railShown || (leftRail.signupRail === 'collapsed' && leftRail.signupToggleShown)),
+        `Left sidebar hard-hidden on post page: ${JSON.stringify(leftRail)}`
+      );
 
       const noiseAudit = await redditPage.evaluate(() => {
         const ads = [...document.querySelectorAll('shreddit-ad-post, shreddit-comments-page-ad, [data-rcu-promoted-hidden="true"]')];

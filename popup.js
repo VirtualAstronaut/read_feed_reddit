@@ -31,9 +31,13 @@
     hideVoteCounts: false,
     hideAvatars: false,
     collapsibleFeedSidebar: true,
+    collapsibleSignupRail: true,
     activePreset: 'clean-default',
     basePreset: 'clean-default',
   });
+
+  // Settings that live only in Customize and are never part of (or changed by) a loadout.
+  const STANDALONE_SETTINGS = new Set(['collapsibleSignupRail']);
 
   const SHARED_LOADOUT_BASE = Object.freeze({
     centeredLayout: true,
@@ -519,6 +523,12 @@
             if (key === 'enabled') {
               syncInteractiveDisabled(value);
               scheduleStoragePatch({ enabled: value }, true);
+              return;
+            }
+            if (STANDALONE_SETTINGS.has(key)) {
+              // Independent of loadouts: saved as-is, never switches the preset to Custom.
+              currentSettings[key] = value;
+              scheduleStoragePatch({ [key]: value }, true);
               return;
             }
             applyCustomizePatch({ [key]: value }, true);
