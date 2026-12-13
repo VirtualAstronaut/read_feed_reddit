@@ -512,28 +512,35 @@ async function runSuite() {
       await openLoadoutsAndSelect(popupPage, 'clean-default');
       await ensureRedditFeedOpen();
       await redditPage.evaluate(() => window.scrollTo(0, 0));
+      // Wait for the left-rail track collapse before measuring centering.
+      await redditPage.waitForFunction(
+        () => document.documentElement.getAttribute('data-rcu-left-sidebar-hidden') === 'true',
+        null,
+        { timeout: 5000 }
+      ).catch(() => {});
       await redditPage.waitForTimeout(300);
 
       const layout = await redditPage.evaluate(() => {
         const container = document.querySelector('#main-content, main.main, shreddit-feed');
-        const feed = document.querySelector('shreddit-feed');
-        const parent = container?.closest('.main-container') || container?.parentElement;
         const containerRect = container?.getBoundingClientRect();
-        const feedRect = feed?.getBoundingClientRect();
-        const parentRect = parent?.getBoundingClientRect();
         return {
           width: containerRect?.width || 0,
-          feedWidth: feedRect?.width || 0,
-          leftInParent: containerRect && parentRect ? containerRect.left - parentRect.left : null,
-          rightInParent: containerRect && parentRect ? parentRect.right - containerRect.right : null,
-          parentWidth: parentRect?.width || 0,
+          left: containerRect?.left ?? null,
+          right: containerRect?.right ?? null,
+          innerWidth: window.innerWidth,
+          leftSidebarHidden: document.documentElement.getAttribute('data-rcu-left-sidebar-hidden'),
         };
       });
 
       assert.ok(layout.width > 300 && layout.width <= 760, `Feed width out of range [301..760]: ${JSON.stringify(layout)}`);
+      assert.equal(
+        layout.leftSidebarHidden,
+        'true',
+        `Left rail track not collapsed (data-rcu-left-sidebar-hidden): ${JSON.stringify(layout)}`
+      );
       assert.ok(
-        layout.leftInParent !== null && Math.abs(layout.leftInParent - layout.rightInParent) <= 10,
-        `Feed container not horizontally centered in parent: ${JSON.stringify(layout)}`
+        layout.left !== null && Math.abs(layout.left - (layout.innerWidth - layout.right)) <= 16,
+        `Feed column not centered across the full viewport (leftMargin vs rightMargin > 16px): ${JSON.stringify(layout)}`
       );
 
       // Scroll to find visible image posts (supporting both shreddit-aspect-ratio and [slot="post-media-container"])

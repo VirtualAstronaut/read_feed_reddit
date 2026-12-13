@@ -376,6 +376,47 @@ test('createSidebarAutoCollapser finds shadow toggle button and collapses once p
   assert.equal(clickCount, 2);
 });
 
+test('syncHiddenState hides logged-out/collapsed rail but preserves a manually opened sidebar', () => {
+  const { createSidebarAutoCollapser } = require('../content.js');
+
+  function makeDoc({ withToggle, expandedVal, railVisible = true }) {
+    const rail = {
+      getBoundingClientRect: () => (railVisible
+        ? { width: 315, height: 700, right: 315, bottom: 700 }
+        : { width: 0, height: 0, right: 0, bottom: 0 }),
+    };
+    const toggleBtn = withToggle
+      ? {
+          id: 'left-nav-drawer-button',
+          getAttribute(name) { return name === 'aria-expanded' ? expandedVal : null; },
+          click() {},
+          getBoundingClientRect: () => ({ width: 40, height: 40, right: 40, bottom: 40 }),
+        }
+      : null;
+    const headerShadow = {
+      querySelector(sel) { return sel.includes('left-nav-drawer-button') ? toggleBtn : null; },
+      querySelectorAll() { return []; },
+    };
+    const headerHost = { shadowRoot: headerShadow };
+    return {
+      querySelector(sel) { return sel === '#left-sidebar-container' ? rail : null; },
+      querySelectorAll(sel) { return sel.includes('reddit-header-large') ? [headerHost] : []; },
+    };
+  }
+
+  const collapser = createSidebarAutoCollapser();
+
+  // Logged-out: no toggle exists, promo rail visible -> hide it (track collapses).
+  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: false })), true);
+  // Toggle present and expanded (manually opened) -> preserved, never hidden.
+  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: true, expandedVal: 'true' })), false);
+  // Toggle present and collapsed -> hidden so the column centers in the viewport.
+  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: true, expandedVal: 'false' })), true);
+  // Rail present but momentarily zero-size (still mounting) -> still hide
+  // when no toggle exists; visibility at one instant races the mount.
+  assert.equal(collapser.syncHiddenState('/r/foo/', makeDoc({ withToggle: false, railVisible: false })), true);
+});
+
 test('markFirstTopCommentInRoot tags only first depth=0 comment, never marks OP, strips legacy data-rcu-op', () => {
   const { markFirstTopCommentInRoot } = require('../content.js');
 
@@ -487,6 +528,7 @@ test('styles.css parses cleanly with balanced braces and gates all page rules be
         || sel.startsWith('html[data-rcu-feed-sidebar="collapsed"]')
         || sel.startsWith('html[data-rcu-feed-sidebar="expanded"]')
         || sel.startsWith('html[data-rcu-custom-font="true"]')
+        || sel.startsWith('html[data-rcu-left-sidebar-hidden="true"]')
         || sel.includes('#rcu-sticky-header')
         || sel.includes('#rcu-feed-sidebar-toggle');
       assert.equal(gated, true, `Ungated selector in styles.css: ${sel}`);
