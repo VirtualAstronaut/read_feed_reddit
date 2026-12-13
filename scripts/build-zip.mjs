@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
-const ZIP_PATH = path.join(DIST_DIR, 'reddit-clean-ui.zip');
+const ZIP_PATH = path.join(DIST_DIR, 'readfeed.zip');
 
 // Explicit MV3 runtime payload so tests/, node_modules/, docs/, and dev tooling are always excluded.
 const RUNTIME_ENTRIES = [

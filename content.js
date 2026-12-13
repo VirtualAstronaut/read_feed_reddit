@@ -25,7 +25,7 @@
       return fn();
     } catch (err) {
       if (typeof console !== 'undefined' && typeof console.warn === 'function') {
-        console.warn(`[Reddit Clean UI] Feature "${featureName}" skipped:`, err);
+        console.warn(`[ReadFeed] Feature "${featureName}" skipped:`, err);
       }
       return fallbackValue;
     }

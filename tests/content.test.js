@@ -18,7 +18,7 @@ test('manifest.json is valid MV3 targeting reddit.com at document_start and regi
   };
 
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.name, 'Reddit Clean UI');
+  assert.equal(manifest.name, 'ReadFeed — Minimalist UI for Reddit');
   assert.deepEqual(manifest.permissions, ['storage']);
   assert.deepEqual(manifest.icons, expectedIcons);
   assert.equal(manifest.action?.default_popup, 'popup.html');
@@ -2295,7 +2295,7 @@ test('bootstrap runtime holds route classes and sidebar suppression across Post-
 test('build:zip script excludes tests/ and node_modules/ from Chrome Web Store archive', () => {
   const { execFileSync } = require('node:child_process');
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-zip.mjs')], { cwd: ROOT, stdio: 'pipe' });
-  const zipEntries = execFileSync('unzip', ['-Z1', path.join(ROOT, 'dist', 'reddit-clean-ui.zip')], {
+  const zipEntries = execFileSync('unzip', ['-Z1', path.join(ROOT, 'dist', 'readfeed.zip')], {
     cwd: ROOT,
     encoding: 'utf8',
   })

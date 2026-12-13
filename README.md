@@ -1,4 +1,4 @@
-# Reddit Clean UI
+# ReadFeed
 
 A Manifest V3 Chrome Extension that improves reading ergonomics, layout focus, and visual hierarchy on modern Reddit (`www.reddit.com`) post and comment pages (`/r/*/comments/*`).
 
@@ -15,7 +15,7 @@ A Manifest V3 Chrome Extension that improves reading ergonomics, layout focus, a
 2. Turn on **Developer mode** using the toggle in the top-right corner.
 3. Click **Load unpacked**.
 4. Select this directory (`/Volumes/OneTeabee/Workspace/personal/beddit`).
-5. Visit any Reddit post (`https://www.reddit.com/r/.../comments/...`) and click the **Reddit Clean UI** toolbar icon to adjust toggles, sliders, and reading themes live.
+5. Visit any Reddit post (`https://www.reddit.com/r/.../comments/...`) and click the **ReadFeed** toolbar icon to adjust toggles, sliders, and reading themes live.
 
 ## Running Automated Verification
 

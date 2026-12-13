@@ -254,7 +254,7 @@
 
     if (shouldLog && typeof console !== 'undefined') {
       const matchedCount = report.filter((item) => item.status === 'matched').length;
-      const summary = `[Reddit Clean UI] Selector Health Check (${matchedCount}/${report.length} matched)`;
+      const summary = `[ReadFeed] Selector Health Check (${matchedCount}/${report.length} matched)`;
       if (typeof console.groupCollapsed === 'function') console.groupCollapsed(summary);
       if (typeof console.table === 'function') console.table(report);
       else if (typeof console.log === 'function') console.log(summary, report);

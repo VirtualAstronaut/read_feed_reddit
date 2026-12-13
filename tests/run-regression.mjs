@@ -83,9 +83,9 @@ async function discoverExtensionId(context) {
         name: item.shadowRoot?.querySelector('#name')?.textContent?.trim() || '',
       }));
     });
-    const match = items.find((item) => item.name === 'Reddit Clean UI') || items[0];
+    const match = items.find((item) => String(item.name || '').startsWith('ReadFeed')) || items[0];
     if (!match || !match.id) {
-      throw new Error(`Could not locate Reddit Clean UI in chrome://extensions (${JSON.stringify(items)})`);
+      throw new Error(`Could not locate ReadFeed in chrome://extensions (${JSON.stringify(items)})`);
     }
     return match.id;
   } finally {
@@ -99,7 +99,7 @@ function attachErrorCollector(page, label, store) {
     // Errors thrown entirely inside Reddit's own bundles (e.g. an intermittent
     // "e.setVisibility is not a function" seen with and without the extension)
     // are not extension errors. Extension failures are caught by runIsolated and
-    // surface as "[Reddit Clean UI]" console messages, handled below.
+    // surface as "[ReadFeed]" console messages, handled below.
     const frames = [...String(message).matchAll(/\((https?:\/\/[^)\s]+|chrome-extension:\/\/[^)\s]+)\)|at (https?:\/\/\S+|chrome-extension:\/\/\S+)/g)]
       .map((m) => m[1] || m[2]);
     const siteOnly = frames.length > 0
@@ -114,7 +114,7 @@ function attachErrorCollector(page, label, store) {
     const type = msg.type();
     const text = msg.text();
     const loc = msg.location()?.url || '';
-    const isExtMsg = loc.startsWith('chrome-extension://') || text.includes('[Reddit Clean UI]');
+    const isExtMsg = loc.startsWith('chrome-extension://') || text.includes('[ReadFeed]');
     if (isExtMsg && (type === 'error' || (type === 'warning' && text.includes('skipped:')))) {
       store.push({ source: `${label}:console.${type}`, message: `${text} (${loc})` });
     }
@@ -214,7 +214,7 @@ async function runIsolatedHealthCheck(page, extId) {
     await page.waitForTimeout(150);
     const expectedOrigin = `chrome-extension://${extId}`;
     const extCtx = contexts.find(
-      (ctx) => ctx.origin === expectedOrigin || ctx.name === 'Reddit Clean UI'
+      (ctx) => ctx.origin === expectedOrigin || String(ctx.name || '').startsWith('ReadFeed')
     );
     if (!extCtx) {
       throw new Error(
@@ -1143,7 +1143,7 @@ async function runSuite() {
     await context.close().catch(() => {});
   }
 
-  console.log('\n=== Reddit Clean UI — E2E Regression Results ===\n');
+  console.log('\n=== ReadFeed — E2E Regression Results ===\n');
   console.log('| Test Case | Status | Duration | Details |');
   console.log('|---|---|---|---|');
   for (const r of results) {

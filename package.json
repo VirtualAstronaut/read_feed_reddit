@@ -1,5 +1,5 @@
 {
-  "name": "reddit-clean-ui",
+  "name": "readfeed",
   "version": "1.0.0",
   "private": true,
   "description": "Manifest V3 Chrome Extension that improves reading ergonomics, layout focus, and visual hierarchy on modern Reddit.",

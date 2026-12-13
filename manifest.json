@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Reddit Clean UI",
+  "name": "ReadFeed — Minimalist UI for Reddit",
   "version": "1.0.0",
-  "description": "Improves reading ergonomics, contrast, and layout focus on modern Reddit post pages.",
+  "description": "A calm, centered reading column for Reddit: reading loadouts, decluttered sidebars, sticky post titles and Y/U/I/O keys.",
   "permissions": ["storage"],
   "icons": {
     "16": "icons/icon16.png",
@@ -11,7 +11,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Reddit Clean UI",
+    "default_title": "ReadFeed",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
