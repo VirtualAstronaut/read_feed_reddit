@@ -567,6 +567,13 @@ test('computeNextCommentIndex steps forward/backward cleanly relative to sticky 
   assert.equal(computeNextCommentIndex([], 100, 1), -1);
 });
 
+test('J navigates up, M navigates down, K is no longer bound', () => {
+  const { NAV_KEY_DIRECTIONS } = require('../content.js');
+  assert.equal(NAV_KEY_DIRECTIONS.j, -1);
+  assert.equal(NAV_KEY_DIRECTIONS.m, 1);
+  assert.equal(NAV_KEY_DIRECTIONS.k, undefined);
+});
+
 test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click presets, Custom auto-detection, and Reset to Preset', async () => {
   const {
     CONTROL_SETTING_KEYS,
@@ -887,7 +894,7 @@ test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click 
   assert.equal(valueBadges.get('fontSize').textContent, '16px');
   assert.equal(savedWrites[savedWrites.length - 1].activePreset, 'deep-reader');
 
-  // Clicking Power / Wide applies 920px wide reading scheme with K/M/O nav
+  // Clicking Power / Wide applies 920px wide reading scheme with J/M/O nav
   powerCard.click();
   assert.equal(powerCard.getAttribute('data-active'), 'true');
   assert.equal(valueBadges.get('readingWidth').textContent, '920px');

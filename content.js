@@ -107,7 +107,9 @@
   });
 
   const POST_PATH_REGEX = /^\/r\/[^/]+\/comments\/[^/]+(?:\/|$)/;
-  const FEED_PATH_REGEX = /^(?:\/|\/(?:best|hot|new|top|rising)\/?|\/r\/[^/]+(?:\/(?:best|hot|new|top|rising|controversial))?\/?|\/user\/[^/]+\/m\/[^/]+\/?)$/;
+  /** J = previous (up), M = next (down). Applies to comments in a post and posts in a feed. */
+  const NAV_KEY_DIRECTIONS = Object.freeze({ j: -1, m: 1 });
+  const FEED_PATH_REGEX =/^(?:\/|\/(?:best|hot|new|top|rising)\/?|\/r\/[^/]+(?:\/(?:best|hot|new|top|rising|controversial))?\/?|\/user\/[^/]+\/m\/[^/]+\/?)$/;
 
   function clampNumber(value, { min, max, step, decimals }) {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -1915,7 +1917,7 @@
   }
 
   /**
-   * Finds the target top-level comment index for J (+1) or K (-1) navigation.
+   * Finds the target comment/post index for M (+1, down) or J (-1, up) navigation.
    * Uses lastIndex when active so short bottom-of-page comments still advance cleanly.
    * @param {number[]} topOffsets
    * @param {number} clearance
@@ -2106,15 +2108,11 @@
 
     function scrollToCommentWithHighlight(target) {
       if (!target) return;
-      // scroll-margin-top on the focused element (84px in styles.css) keeps
-      // the nearest-scroll landing clear of Reddit's sticky header.
-      if (typeof target.scrollIntoView === 'function') {
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        const clearance = getScrollClearance();
-        const targetTop = window.scrollY + target.getBoundingClientRect().top - clearance;
-        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-      }
+      // Always align the target's top just below the nav + sticky header, so every
+      // press visibly moves (block:'nearest' did nothing when the target was on screen).
+      const clearance = getScrollClearance();
+      const targetTop = window.scrollY + target.getBoundingClientRect().top - clearance;
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
 
       clearKbdFocus();
       target.setAttribute('data-rcu-kbd-focus', 'true');
@@ -2589,43 +2587,46 @@
     }
 
     function handleKeyDown(event) {
-      if (!isPostActive()) {
-        return;
-      }
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
       const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
-      if (key !== 'k' && key !== 'm' && key !== 'o') {
+      const direction = NAV_KEY_DIRECTIONS[key];
+      if (!direction && key !== 'o') {
         return;
       }
       if (isEditableEvent(event)) {
         return;
       }
 
+      const onPost = isPostActive();
       if (key === 'o') {
-        if (!settings.opJump || event.repeat) return;
+        if (!onPost || !settings.opJump || event.repeat) return;
         event.preventDefault();
         runIsolated('opJumpShortcut', jumpToNextOpComment);
         return;
       }
 
-      if (!settings.keyboardNav) return;
+      if (!settings.enabled || !settings.keyboardNav) return;
+      // Inside a post: top-level comments. On a feed: posts.
+      const listKey = onPost ? 'topLevelComments' : (isFeedPage(currentPath, document) ? 'feedPosts' : null);
+      if (!listKey) return;
+      event.preventDefault();
 
       runIsolated('keyboardNav', () => {
-        const comments = queryAll('topLevelComments', document).filter((el) => {
+        const items = queryAll(listKey, document).filter((el) => {
           const rect = el.getBoundingClientRect();
           return rect.height > 0 && rect.width > 0;
         });
-        if (comments.length === 0) return;
+        if (items.length === 0) return;
 
         const clearance = getScrollClearance();
-        const offsets = comments.map((el) => el.getBoundingClientRect().top);
-        const lastIndex = lastNavigatedComment ? comments.indexOf(lastNavigatedComment) : -1;
-        const nextIndex = computeNextCommentIndex(offsets, clearance, key === 'k' ? 1 : -1, lastIndex);
+        const offsets = items.map((el) => el.getBoundingClientRect().top);
+        const lastIndex = lastNavigatedComment ? items.indexOf(lastNavigatedComment) : -1;
+        const nextIndex = computeNextCommentIndex(offsets, clearance, direction, lastIndex);
         if (nextIndex < 0) return;
 
-        const target = comments[nextIndex];
+        const target = items[nextIndex];
         lastNavigatedComment = target;
         scrollToCommentWithHighlight(target);
       });
@@ -2764,6 +2765,7 @@
       computeNextOpJumpState,
       isEditableEvent,
       computeNextCommentIndex,
+      NAV_KEY_DIRECTIONS,
     };
   }
 

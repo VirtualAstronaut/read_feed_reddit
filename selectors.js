@@ -22,6 +22,7 @@
     postOrCommentHost: Object.freeze(['shreddit-post', 'shreddit-comment']),
     comments: Object.freeze(['shreddit-comment', '[data-testid="comment"]']),
     topLevelComments: Object.freeze(['shreddit-comment[depth="0"]', '[data-testid="comment"][depth="0"]']),
+    feedPosts: Object.freeze(['shreddit-feed shreddit-post', '[data-testid="posts-list"] [data-testid="post-container"]']),
     authorLinks: Object.freeze(['a[href*="/user/"]', 'a[href*="/u/"]', 'a[href]']),
     commentCollapseButtons: Object.freeze([
       'button[aria-label*="Toggle comment" i]',
