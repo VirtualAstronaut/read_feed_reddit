@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="rcu-bg-2" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5722" />
+      <stop offset="100%" stop-color="#FF4500" />
+    </linearGradient>
+  </defs>
+
+  <rect width="128" height="128" rx="28" fill="url(#rcu-bg-2)" />
+
+  <rect x="42" y="42" width="44" height="44" rx="10" fill="#FFFFFF" />
+  <rect x="51" y="54" width="26" height="6" rx="3" fill="#FF4500" />
+  <rect x="51" y="68" width="18" height="6" rx="3" fill="#FF4500" fill-opacity="0.6" />
+
+  <g stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 64 L32 64 M24 55 L33 64 L24 73" />
+    <path d="M114 64 L96 64 M104 55 L95 64 L104 73" />
+    <path d="M64 14 L64 32 M55 24 L64 33 L73 24" />
+    <path d="M64 114 L64 96 M55 104 L64 95 L73 104" />
+  </g>
+</svg>

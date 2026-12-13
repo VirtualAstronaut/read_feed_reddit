@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Reddit Clean UI",
+  "version": "1.0.0",
+  "description": "Improves reading ergonomics, contrast, and layout focus on modern Reddit post pages.",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Reddit Clean UI",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.reddit.com/*"],
+      "css": ["styles.css"],
+      "js": ["selectors.js", "content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
