@@ -2095,19 +2095,43 @@
       return getNavHeight() + stickyExtra + 12;
     }
 
+    function clearKbdFocus() {
+      if (kbdFocusedEl) kbdFocusedEl.removeAttribute('data-rcu-kbd-focus');
+      kbdFocusedEl = null;
+      if (kbdFocusTimer) {
+        clearTimeout(kbdFocusTimer);
+        kbdFocusTimer = null;
+      }
+    }
+
     function scrollToCommentWithHighlight(target) {
       if (!target) return;
-      const clearance = getScrollClearance();
-      const targetTop = window.scrollY + target.getBoundingClientRect().top - clearance;
-      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      // scroll-margin-top on the focused element (84px in styles.css) keeps
+      // the nearest-scroll landing clear of Reddit's sticky header.
+      if (typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        const clearance = getScrollClearance();
+        const targetTop = window.scrollY + target.getBoundingClientRect().top - clearance;
+        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      }
 
-      if (kbdFocusedEl) kbdFocusedEl.removeAttribute('data-rcu-kbd-focus');
-      if (kbdFocusTimer) clearTimeout(kbdFocusTimer);
+      clearKbdFocus();
       target.setAttribute('data-rcu-kbd-focus', 'true');
       kbdFocusedEl = target;
       kbdFocusTimer = setTimeout(() => {
         target.removeAttribute('data-rcu-kbd-focus');
+        if (kbdFocusedEl === target) kbdFocusedEl = null;
       }, 900);
+    }
+
+    function handleKbdFocusClick(event) {
+      if (!kbdFocusedEl) return;
+      const path = event && typeof event.composedPath === 'function' ? event.composedPath() : [];
+      if (path.includes(kbdFocusedEl)) return;
+      const t = event && event.target;
+      if (t && typeof t.closest === 'function' && t.closest('[data-rcu-kbd-focus="true"]')) return;
+      clearKbdFocus();
     }
 
     function syncOpJumpButton() {
@@ -2572,7 +2596,7 @@
         return;
       }
       const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
-      if (key !== 'j' && key !== 'k' && key !== 'o') {
+      if (key !== 'k' && key !== 'm' && key !== 'o') {
         return;
       }
       if (isEditableEvent(event)) {
@@ -2598,7 +2622,7 @@
         const clearance = getScrollClearance();
         const offsets = comments.map((el) => el.getBoundingClientRect().top);
         const lastIndex = lastNavigatedComment ? comments.indexOf(lastNavigatedComment) : -1;
-        const nextIndex = computeNextCommentIndex(offsets, clearance, key === 'j' ? 1 : -1, lastIndex);
+        const nextIndex = computeNextCommentIndex(offsets, clearance, key === 'k' ? 1 : -1, lastIndex);
         if (nextIndex < 0) return;
 
         const target = comments[nextIndex];
@@ -2692,6 +2716,7 @@
     installUrlChangeWatcher(window, checkRouteChange);
     document.addEventListener('click', () => queueMicrotask(checkRouteChange), true);
     document.addEventListener('keydown', handleKeyDown, false);
+    document.addEventListener('click', handleKbdFocusClick, false);
     document.addEventListener('DOMContentLoaded', () => {
       needsFullScan = true;
       applyAllState();
