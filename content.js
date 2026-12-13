@@ -2007,6 +2007,53 @@
     return { type: 'url', url: match ? `/r/${match[1]}/` : '/' };
   }
 
+  // Post-hydration scroll-jump guard: after opening a post, Reddit's late hydration can snap
+  // the page back up while the user is already scrolling down (e.g. a late scroll reset, or a
+  // momentarily shortened document clamping scrollY). For a short window we undo such jumps.
+  const SCROLL_GUARD_WINDOW_MS = 3500;
+  const SCROLL_GUARD_INTENT_MS = 400; // scroll events this soon after input are the user's own
+  const SCROLL_GUARD_UP_INTENT_MS = 700; // upward input this recent makes an upward move legit
+  const SCROLL_GUARD_MIN_JUMP_PX = 100;
+
+  /**
+   * Classifies a scroll event while the post-hydration guard may be armed.
+   * @param {{ now: number, armedUntil: number, scrollY: number, lastUserY: number | null,
+   *   lastIntentAt: number, lastUpIntentAt: number, lastHeight?: number,
+   *   scrollHeight?: number, viewportHeight?: number }} s
+   * @returns {'track' | 'restore' | null} track = record as the user's position,
+   *   restore = an unexplained upward jump to undo, null = ignore.
+   */
+  function resolveScrollGuardAction(s) {
+    if (!s || !s.armedUntil || s.now > s.armedUntil) return null;
+    if (s.now - s.lastUpIntentAt <= SCROLL_GUARD_UP_INTENT_MS) return 'track';
+    const jump = typeof s.lastUserY === 'number' ? s.lastUserY - s.scrollY : 0;
+    if (jump > SCROLL_GUARD_MIN_JUMP_PX) {
+      // Browser scroll anchoring: content above the viewport shrank and the browser moved
+      // scrollY up by the same amount so what's on screen stays put. Not a jump; keep it.
+      // (At the very bottom the same numbers mean the page got too short and clamped scrollY.)
+      const heightDrop = Number(s.lastHeight) - Number(s.scrollHeight);
+      const atBottom = s.scrollY >= Number(s.scrollHeight) - Number(s.viewportHeight) - 2;
+      if (Number.isFinite(heightDrop) && !atBottom && Math.abs(heightDrop - jump) <= 4) {
+        return 'track';
+      }
+      return 'restore';
+    }
+    return s.now - s.lastIntentAt <= SCROLL_GUARD_INTENT_MS ? 'track' : null;
+  }
+
+  /**
+   * Maps a keydown to scroll intent: 'up', 'down', or null for keys that don't scroll.
+   * @param {{ key: string, shiftKey?: boolean }} e
+   * @returns {'up' | 'down' | null}
+   */
+  function resolveScrollKeyIntent(e) {
+    if (!e || typeof e.key !== 'string') return null;
+    if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') return 'up';
+    if (e.key === ' ' || e.key === 'Spacebar') return e.shiftKey ? 'up' : 'down';
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'End') return 'down';
+    return null;
+  }
+
   /**
    * Executes an array of [featureName, fn] pairs inside isolated error boundaries.
    * @param {Array<[string, () => unknown]>} steps
@@ -2129,6 +2176,108 @@
       return Boolean(settings.enabled && isPostPage(currentPath) && isPostDomReady(document));
     }
 
+    const scrollGuard = (() => {
+      let waitingUntil = 0; // route opened a post; waiting for it to render at the top
+      let armedUntil = 0;
+      let lastUserY = null;
+      let lastHeight = 0;
+      let lastIntentAt = -Infinity;
+      let lastUpIntentAt = -Infinity;
+      let restoreTarget = null;
+      let rafId = 0;
+
+      function disarm() {
+        waitingUntil = 0;
+        armedUntil = 0;
+        lastUserY = null;
+        restoreTarget = null;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+
+      // Each frame: arm once the post has rendered and Reddit's own route reset put us at the
+      // top (so scrolling the old feed mid-transition is never "restored" into the post), then
+      // keep retrying a restore the document was too short to honor yet.
+      function tick() {
+        rafId = 0;
+        const now = performance.now();
+        if (!armedUntil) {
+          if (now > waitingUntil) return disarm();
+          if (isPostActive() && window.scrollY <= 50) {
+            armedUntil = now + SCROLL_GUARD_WINDOW_MS;
+            lastUserY = window.scrollY;
+            lastHeight = document.documentElement.scrollHeight;
+          }
+        } else if (now > armedUntil) {
+          return disarm();
+        } else if (restoreTarget !== null) {
+          if (window.scrollY >= restoreTarget - SCROLL_GUARD_MIN_JUMP_PX) {
+            restoreTarget = null;
+          } else {
+            window.scrollTo({ top: restoreTarget, behavior: 'instant' });
+          }
+        } else if (Math.abs(window.scrollY - lastUserY) < 1) {
+          // Keep the height current while scrollY is where the user left it, so a following
+          // scroll event can recognize scroll anchoring. If scrollY already moved (an
+          // anchoring/jump not yet reported), keep the older height for that comparison.
+          lastHeight = document.documentElement.scrollHeight;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startForRoute() {
+        disarm();
+        if (!settings.enabled || !isPostPage(currentPath)) return;
+        waitingUntil = performance.now() + 8000;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function noteIntent(up) {
+        const now = performance.now();
+        lastIntentAt = now;
+        if (up) lastUpIntentAt = now;
+        restoreTarget = null; // the user is steering again
+      }
+
+      function onScroll() {
+        if (!armedUntil) return;
+        const y = window.scrollY;
+        const scrollHeight = document.documentElement.scrollHeight;
+        const action = resolveScrollGuardAction({
+          now: performance.now(), armedUntil, scrollY: y, lastUserY, lastIntentAt, lastUpIntentAt,
+          lastHeight, scrollHeight, viewportHeight: window.innerHeight,
+        });
+        if (action === 'track') {
+          lastUserY = y;
+          lastHeight = scrollHeight;
+        } else if (action === 'restore') {
+          restoreTarget = lastUserY;
+          window.scrollTo({ top: lastUserY, behavior: 'instant' });
+        }
+      }
+
+      let touchY = null;
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('wheel', (e) => noteIntent(e.deltaY < 0), { passive: true, capture: true });
+      window.addEventListener('touchstart', (e) => {
+        touchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+        noteIntent(false);
+      }, { passive: true, capture: true });
+      window.addEventListener('touchmove', (e) => {
+        const y = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+        noteIntent(y !== null && touchY !== null && y > touchY); // finger down = page up
+        touchY = y;
+      }, { passive: true, capture: true });
+      window.addEventListener('keydown', (e) => {
+        const dir = resolveScrollKeyIntent(e);
+        if (dir) noteIntent(dir === 'up');
+      }, true);
+      // Clicks and scrollbar drags may legitimately move the page up (links, "more replies").
+      window.addEventListener('pointerdown', () => noteIntent(true), { passive: true, capture: true });
+
+      return { startForRoute, disarm };
+    })();
+
     function getNavHeight() {
       return measureTopHeaderHeight(document);
     }
@@ -2170,6 +2319,7 @@
       // Always align the target's top just below the nav + sticky header, so every
       // press visibly moves (block:'nearest' did nothing when the target was on screen).
       const clearance = getScrollClearance();
+      scrollGuard.disarm(); // our own navigation scroll, never "restore" it
       const targetTop = window.scrollY + target.getBoundingClientRect().top - clearance;
       window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
 
@@ -2286,7 +2436,10 @@
       inner.appendChild(hintSpan);
       wrapper.appendChild(inner);
 
-      const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      const scrollTop = () => {
+        scrollGuard.disarm();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
       inner.addEventListener('click', scrollTop);
       inner.addEventListener('keydown', (e) => {
         if (e.target !== inner) return;
@@ -2635,6 +2788,7 @@
         autoModCollapser.resetForPath(currentPath);
         teardownStickyObserver();
         applyAllState();
+        scrollGuard.startForRoute();
       }
     }
 
@@ -2841,6 +2995,7 @@
     }
 
     applyAllState();
+    scrollGuard.startForRoute();
 
     runIsolated('devHealthCheck', () => {
       window.__rcuHealthCheck = (root = document, opts = { log: true }) => runSelectorHealthCheck(root, opts);
@@ -2937,6 +3092,8 @@
       NAV_KEY_DIRECTIONS,
       resolveShortcutAction,
       resolveBackTarget,
+      resolveScrollGuardAction,
+      resolveScrollKeyIntent,
     };
   }
 

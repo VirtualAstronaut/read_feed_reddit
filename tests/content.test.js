@@ -1586,7 +1586,8 @@ test('responsive centered layout caps feed and post widths at 740px default, 108
   const popupHtml = fs.readFileSync(path.join(ROOT, 'popup.html'), 'utf8');
 
   assert.match(popupHtml, /id="rcu-width"[^>]*min="600"[^>]*max="1000"[^>]*step="10"[^>]*value="740"/);
-  assert.match(popupHtml, /740px · Balanced layout, ads &amp; AutoMod hidden/);
+  assert.match(popupHtml, /data-preset="clean-default"[\s\S]*?<span>740px<\/span>[\s\S]*?Clean Default/);
+  assert.doesNotMatch(popupHtml, /loadout-desc/, 'loadout cards carry no subtitle line');
 
   const attrs = new Map();
   const styles = new Map();
@@ -2309,4 +2310,41 @@ test('build:zip script excludes tests/ and node_modules/ from Chrome Web Store a
   assert.ok(zipEntries.includes('icons/icon16.png'));
   assert.ok(zipEntries.includes('icons/icon48.png'));
   assert.ok(zipEntries.includes('icons/icon128.png'));
+});
+
+test('resolveScrollGuardAction undoes unexplained upward jumps after opening a post', () => {
+  const { resolveScrollGuardAction } = require('../content.js');
+  const base = {
+    now: 1000, armedUntil: 3000, scrollY: 900, lastUserY: 900,
+    lastIntentAt: -Infinity, lastUpIntentAt: -Infinity,
+    lastHeight: 5000, scrollHeight: 5000, viewportHeight: 900,
+  };
+  // Not armed / window over: ignore everything.
+  assert.equal(resolveScrollGuardAction({ ...base, armedUntil: 0, scrollY: 0 }), null);
+  assert.equal(resolveScrollGuardAction({ ...base, now: 3001, scrollY: 0 }), null);
+  // The user scrolling down is tracked.
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 1200, lastIntentAt: 900 }), 'track');
+  // Snap toward the top while the user was scrolling down: restore.
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 0, lastIntentAt: 900 }), 'restore');
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 0 }), 'restore');
+  // Page got too short and clamped scrollY at the bottom: still a jump to undo.
+  assert.equal(resolveScrollGuardAction({
+    ...base, scrollY: 0, lastUserY: 249, lastHeight: 1149, scrollHeight: 900,
+  }), 'restore');
+  // Small moves are not jumps.
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 850 }), null);
+  // Recent upward wheel/key/touch/click: the user moved up on purpose.
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 0, lastUpIntentAt: 500 }), 'track');
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 0, lastUpIntentAt: 200 }), 'restore');
+  // Scroll anchoring (content above shrank by the same amount): keep it.
+  assert.equal(resolveScrollGuardAction({ ...base, scrollY: 600, scrollHeight: 4700 }), 'track');
+});
+
+test('resolveScrollKeyIntent maps scrolling keys to a direction', () => {
+  const { resolveScrollKeyIntent } = require('../content.js');
+  for (const key of ['ArrowUp', 'PageUp', 'Home']) assert.equal(resolveScrollKeyIntent({ key }), 'up');
+  for (const key of ['ArrowDown', 'PageDown', 'End']) assert.equal(resolveScrollKeyIntent({ key }), 'down');
+  assert.equal(resolveScrollKeyIntent({ key: ' ' }), 'down');
+  assert.equal(resolveScrollKeyIntent({ key: ' ', shiftKey: true }), 'up');
+  for (const key of ['u', 'i', 'y', 'o', 'a', 'Enter']) assert.equal(resolveScrollKeyIntent({ key }), null);
 });
