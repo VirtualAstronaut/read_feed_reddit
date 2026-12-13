@@ -512,35 +512,40 @@ async function runSuite() {
       await openLoadoutsAndSelect(popupPage, 'clean-default');
       await ensureRedditFeedOpen();
       await redditPage.evaluate(() => window.scrollTo(0, 0));
-      // Wait for the left-rail track collapse before measuring centering.
-      await redditPage.waitForFunction(
-        () => document.documentElement.getAttribute('data-rcu-left-sidebar-hidden') === 'true',
-        null,
-        { timeout: 5000 }
-      ).catch(() => {});
-      await redditPage.waitForTimeout(300);
+      await redditPage.waitForTimeout(800);
 
       const layout = await redditPage.evaluate(() => {
         const container = document.querySelector('#main-content, main.main, shreddit-feed');
         const containerRect = container?.getBoundingClientRect();
+        const rail = document.querySelector('#left-sidebar-container');
+        const railRect = rail?.getBoundingClientRect();
+        const railShown = Boolean(rail && getComputedStyle(rail).display !== 'none'
+          && getComputedStyle(rail).visibility !== 'hidden' && railRect.width > 0);
         return {
           width: containerRect?.width || 0,
           left: containerRect?.left ?? null,
           right: containerRect?.right ?? null,
           innerWidth: window.innerWidth,
           leftSidebarHidden: document.documentElement.getAttribute('data-rcu-left-sidebar-hidden'),
+          railExists: Boolean(rail),
+          railShown,
+          railRight: railShown ? railRect.right : 0,
         };
       });
 
       assert.ok(layout.width > 300 && layout.width <= 760, `Feed width out of range [301..760]: ${JSON.stringify(layout)}`);
+      // Feeds must keep Reddit's left sidebar: never hidden by the extension.
       assert.equal(
         layout.leftSidebarHidden,
-        'true',
-        `Left rail track not collapsed (data-rcu-left-sidebar-hidden): ${JSON.stringify(layout)}`
+        null,
+        `Left sidebar hidden on a feed page (data-rcu-left-sidebar-hidden): ${JSON.stringify(layout)}`
       );
+      assert.ok(!layout.railExists || layout.railShown, `Left sidebar not visible on feed: ${JSON.stringify(layout)}`);
+      // Column is centered in the space to the right of the sidebar.
       assert.ok(
-        layout.left !== null && Math.abs(layout.left - (layout.innerWidth - layout.right)) <= 16,
-        `Feed column not centered across the full viewport (leftMargin vs rightMargin > 16px): ${JSON.stringify(layout)}`
+        layout.left !== null
+          && Math.abs((layout.left - layout.railRight) - (layout.innerWidth - layout.right)) <= 24,
+        `Feed column not centered beside the left sidebar: ${JSON.stringify(layout)}`
       );
 
       // Scroll to find visible image posts (supporting both shreddit-aspect-ratio and [slot="post-media-container"])
@@ -554,6 +559,7 @@ async function runSuite() {
                 img.getAttribute('role') !== 'presentation'
                 && img.getAttribute('aria-hidden') !== 'true'
                 && !/post-background-image-filter|blurred/i.test(img.className || '')
+                && !/[?&]blur=\d/i.test(img.currentSrc || img.src || '') // blurred backdrop placeholders
             );
             const fg = imgs.find((img) => {
               const r = img.getBoundingClientRect();
@@ -578,6 +584,7 @@ async function runSuite() {
                 img.getAttribute('role') !== 'presentation'
                 && img.getAttribute('aria-hidden') !== 'true'
                 && !/post-background-image-filter|blurred/i.test(img.className || '')
+                && !/[?&]blur=\d/i.test(img.currentSrc || img.src || '') // blurred backdrop placeholders
             );
             const fg = imgs.find((img) => {
               const ir = img.getBoundingClientRect();
@@ -956,18 +963,18 @@ async function runSuite() {
       return `Serif verified globally (+ monospace code); Minimalist hid ${minimalistAudit.totalAvatars} avatars with max alignment spread=${Math.max(...minimalistAudit.alignments.map((a) => a.spread)).toFixed(2)}px`;
     });
 
-    // 6. Noise Removal & Health Check (OP Highlight removed; Next OP `O` jump kept)
+    // 6. Noise Removal & Health Check (OP Highlight removed; Next OP header button kept)
     await recordCase('6. Noise Removal & Health Check', async () => {
       if (redditBlockReason) throw new Error(redditBlockReason);
       await openLoadoutsAndSelect(popupPage, 'clean-default');
 
-      // OP Highlight toggle/storage/attribute are gone; Next OP (`O`) jump remains.
+      // OP Highlight toggle/storage/attribute are gone; Next OP header button remains.
       const popupControls = await popupPage.evaluate(() => ({
         hasOpHighlight: Boolean(document.querySelector('[data-setting="opHighlight"]')),
         hasOpJump: Boolean(document.querySelector('[data-setting="opJump"]')),
       }));
       assert.equal(popupControls.hasOpHighlight, false, 'Removed OP Highlight toggle still present in popup');
-      assert.equal(popupControls.hasOpJump, true, 'Next OP (O) jump toggle missing from popup');
+      assert.equal(popupControls.hasOpJump, true, 'Next OP toggle missing from popup');
       const storedAfterClean = await popupPage.evaluate(
         () => new Promise((resolve) => chrome.storage.sync.get(null, resolve))
       );
@@ -1019,7 +1026,7 @@ async function runSuite() {
 
       // Restore clean-default
       await openLoadoutsAndSelect(popupPage, 'clean-default');
-      return `No OP-highlight toggle/attr/tags (Next OP O jump kept); ${noiseAudit.totalAds} ads hidden; __rcuHealthCheck critical OK`;
+      return `No OP-highlight toggle/attr/tags (Next OP button kept); ${noiseAudit.totalAds} ads hidden; __rcuHealthCheck critical OK`;
     });
 
     // 7. Stability & Runaway Observer Check

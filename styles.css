@@ -494,35 +494,8 @@ html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment shre
 /* ==========================================================================
    6. Reading Ergonomics: Keyboard Focus & Sticky Post Header
    ========================================================================== */
-/* Focused comment: accent bar on the comment's OWN direct slots only.
-   Never outline shreddit-comment itself — it wraps [slot="children"], so a
-   4-sided outline would box the whole nested subtree and clip the avatar
-   and collapse button. Children slots are completely unaffected. */
-html[data-rcu-active="true"] shreddit-comment[data-rcu-kbd-focus="true"] {
-  scroll-margin-top: 84px !important;
-}
-
-/* Own slots live under the comment's <details> wrapper (summary > meta,
-   div > body) — not as direct children, and nested replies have no
-   [slot="children"] ancestor in this markup to exclude by. Anchor the
-   combinators at the focused comment's own <details> so nested comments'
-   slots (under their own <details>) can never match. */
-html[data-rcu-active="true"] shreddit-comment[data-rcu-kbd-focus="true"] > details > summary > [slot="commentMeta"],
-html[data-rcu-active="true"] shreddit-comment[data-rcu-kbd-focus="true"] > details > div > * > [slot="comment"] {
-  border-left: 3px solid #FF4500 !important;
-  padding-left: 10px !important;
-  border-radius: 4px !important;
-  box-sizing: border-box !important;
-}
-
-/* Feed posts have no nested subtree to bleed into: keep a clean outline.
-   (Feed pages run with data-rcu-active="false", so gate on rcu-enabled.) */
-html.rcu-enabled shreddit-post[data-rcu-kbd-focus="true"] {
-  outline: 2px solid rgba(255, 69, 0, 0.55) !important;
-  outline-offset: 4px !important;
-  border-radius: 6px !important;
-  scroll-margin-top: 84px !important;
-}
+/* J/M focus has no visual highlight: the target is scrolled to just below the
+   header, which marks the position. data-rcu-kbd-focus is still set in JS. */
 
 #rcu-sticky-header {
   position: fixed;

@@ -567,11 +567,71 @@ test('computeNextCommentIndex steps forward/backward cleanly relative to sticky 
   assert.equal(computeNextCommentIndex([], 100, 1), -1);
 });
 
-test('J navigates up, M navigates down, K is no longer bound', () => {
+test('Vim-order Y/U/I/O: U next (down), I previous (up); Y and O are not direction keys', () => {
   const { NAV_KEY_DIRECTIONS } = require('../content.js');
-  assert.equal(NAV_KEY_DIRECTIONS.j, -1);
-  assert.equal(NAV_KEY_DIRECTIONS.m, 1);
-  assert.equal(NAV_KEY_DIRECTIONS.k, undefined);
+  assert.deepEqual({ ...NAV_KEY_DIRECTIONS }, { u: 1, i: -1 });
+});
+
+test('resolveShortcutAction maps Y/U/I/O to actions only in the right page and state', () => {
+  const { resolveShortcutAction } = require('../content.js');
+  const base = {
+    key: 'o', onPost: false, onFeed: true, enabled: true, keyboardNav: true,
+    repeat: false, modifier: false, composing: false, editable: false, defaultPrevented: false,
+    dialogOpen: false, hasFocusedPost: true,
+  };
+  const post = { onPost: true, onFeed: false };
+  const act = (over) => resolveShortcutAction({ ...base, ...over });
+
+  // Happy paths: Y back (left), U next (down), I previous (up), O open (right)
+  assert.equal(act({ key: 'u' }), 'next');
+  assert.equal(act({ key: 'i' }), 'prev');
+  assert.equal(act({ key: 'u', ...post }), 'next');
+  assert.equal(act({ key: 'I', ...post }), 'prev');
+  assert.equal(act({ key: 'o' }), 'open');
+  assert.equal(act({ key: 'y', ...post }), 'back');
+
+  // O only opens a post the user explicitly navigated to, and only on a feed (no OP jump anymore)
+  assert.equal(act({ key: 'o', hasFocusedPost: false }), null);
+  assert.equal(act({ key: 'o', ...post }), null);
+  // Y only goes back from a post page
+  assert.equal(act({ key: 'y' }), null);
+  // Old bindings are gone; Reddit keeps its own J/K/H/M
+  for (const key of ['j', 'k', 'm', 'h']) {
+    assert.equal(act({ key }), null, `old key ${key} on feed`);
+    assert.equal(act({ key, ...post }), null, `old key ${key} on post`);
+  }
+  // Pages that are neither post nor feed: nothing
+  for (const key of ['y', 'u', 'i', 'o']) {
+    assert.equal(act({ key, onPost: false, onFeed: false }), null, `key ${key} on other page`);
+  }
+
+  // Must never fire while typing, with modifiers, open dialogs, if already handled, or disabled
+  for (const key of ['y', 'u', 'i', 'o']) {
+    const ctx = key === 'y' ? post : {};
+    assert.equal(act({ key, ...ctx, editable: true }), null, `${key} editable`);
+    assert.equal(act({ key, ...ctx, modifier: true }), null, `${key} modifier`);
+    assert.equal(act({ key, ...ctx, composing: true }), null, `${key} composing`);
+    assert.equal(act({ key, ...ctx, dialogOpen: true }), null, `${key} dialog`);
+    assert.equal(act({ key, ...ctx, defaultPrevented: true }), null, `${key} defaultPrevented`);
+    assert.equal(act({ key, ...ctx, enabled: false }), null, `${key} disabled`);
+    assert.equal(act({ key, ...ctx, keyboardNav: false }), null, `${key} keyboardNav off`);
+  }
+  // Held O/Y must not open or go back repeatedly; held U/I may keep stepping
+  assert.equal(act({ key: 'o', repeat: true }), null);
+  assert.equal(act({ key: 'y', ...post, repeat: true }), null);
+  assert.equal(act({ key: 'u', repeat: true }), 'next');
+
+  // Unrelated keys
+  assert.equal(act({ key: 'x' }), null);
+  assert.equal(act({ key: 'Enter' }), null);
+  assert.equal(act({ key: undefined }), null);
+});
+
+test('resolveBackTarget prefers in-app history, else the post subreddit', () => {
+  const { resolveBackTarget } = require('../content.js');
+  assert.deepEqual(resolveBackTarget('/r/AskReddit/comments/abc/title/', true), { type: 'history' });
+  assert.deepEqual(resolveBackTarget('/r/AskReddit/comments/abc/title/', false), { type: 'url', url: '/r/AskReddit/' });
+  assert.deepEqual(resolveBackTarget('/comments/abc/', false), { type: 'url', url: '/' });
 });
 
 test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click presets, Custom auto-detection, and Reset to Preset', async () => {
@@ -894,7 +954,7 @@ test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click 
   assert.equal(valueBadges.get('fontSize').textContent, '16px');
   assert.equal(savedWrites[savedWrites.length - 1].activePreset, 'deep-reader');
 
-  // Clicking Power / Wide applies 920px wide reading scheme with J/M/O nav
+  // Clicking Power / Wide applies 920px wide reading scheme with Y/U/I/O nav
   powerCard.click();
   assert.equal(powerCard.getAttribute('data-active'), 'true');
   assert.equal(valueBadges.get('readingWidth').textContent, '920px');

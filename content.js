@@ -107,8 +107,13 @@
   });
 
   const POST_PATH_REGEX = /^\/r\/[^/]+\/comments\/[^/]+(?:\/|$)/;
-  /** J = previous (up), M = next (down). Applies to comments in a post and posts in a feed. */
-  const NAV_KEY_DIRECTIONS = Object.freeze({ j: -1, m: 1 });
+  /**
+   * Vim-order hotkeys on the free Y U I O row (Reddit natively uses J/K/H/M/etc.):
+   * Y = back (left), U = next (down), I = previous (up), O = open (right).
+   * U/I step through comments in a post and posts in a feed.
+   */
+  const NAV_KEY_DIRECTIONS = Object.freeze({ u: 1, i: -1 });
+  const SHORTCUT_KEYS = Object.freeze(['y', 'u', 'i', 'o']);
   const FEED_PATH_REGEX =/^(?:\/|\/(?:best|hot|new|top|rising)\/?|\/r\/[^/]+(?:\/(?:best|hot|new|top|rising|controversial))?\/?|\/user\/[^/]+\/m\/[^/]+\/?)$/;
 
   function clampNumber(value, { min, max, step, decimals }) {
@@ -1645,7 +1650,7 @@
 
   /**
    * Tags only the first top-level comment for spacing dividers.
-   * OP comments are intentionally not marked/styled (the `O` jump shortcut
+   * OP comments are intentionally not marked/styled (the Next OP header button
    * matches OP authors on demand via getOpComments instead); any legacy
    * `data-rcu-op` attribute from older versions is stripped.
    * @param {ParentNode} root
@@ -1851,7 +1856,7 @@
   }
 
   /**
-   * Collects visible OP comments in document order (used by the Next OP `O` jump).
+   * Collects visible OP comments in document order (used by the Next OP header button).
    * @param {ParentNode} root
    * @param {string | null} postAuthor
    * @returns {Element[]}
@@ -1949,6 +1954,47 @@
       }
     }
     return 0;
+  }
+
+  /**
+   * Decides which keyboard shortcut action (if any) a keydown should trigger.
+   * U/I = next/previous (comments in a post, posts in a feed), O = open the focused feed post,
+   * Y = back from a post page. Returns null whenever the key must be left alone: typing,
+   * modifiers, IME composition, open dialogs, already-handled events, extension/feature
+   * disabled, wrong page, or a held (auto-repeating) O/Y.
+   * @param {{ key?: string, onPost: boolean, onFeed: boolean, enabled: boolean, keyboardNav: boolean,
+   *   repeat: boolean, modifier: boolean, composing: boolean, editable: boolean,
+   *   defaultPrevented: boolean, dialogOpen: boolean, hasFocusedPost: boolean }} ctx
+   * @returns {'prev' | 'next' | 'open' | 'back' | null}
+   */
+  function resolveShortcutAction(ctx) {
+    if (!ctx || typeof ctx.key !== 'string') return null;
+    const key = ctx.key.toLowerCase();
+    if (!SHORTCUT_KEYS.includes(key)) return null;
+    if (!ctx.enabled || !ctx.keyboardNav || ctx.modifier || ctx.composing || ctx.editable
+      || ctx.defaultPrevented || ctx.dialogOpen) {
+      return null;
+    }
+    if (key in NAV_KEY_DIRECTIONS) {
+      if (!ctx.onPost && !ctx.onFeed) return null;
+      return NAV_KEY_DIRECTIONS[key] === 1 ? 'next' : 'prev';
+    }
+    if (ctx.repeat) return null;
+    if (key === 'o') return ctx.onFeed && !ctx.onPost && ctx.hasFocusedPost ? 'open' : null;
+    return ctx.onPost ? 'back' : null; // y
+  }
+
+  /**
+   * Where H should go from a post page: browser history when the user arrived via in-app
+   * navigation, otherwise the post's subreddit (so H never leaves Reddit on a direct visit).
+   * @param {string} pathname
+   * @param {boolean} hasInAppHistory
+   * @returns {{ type: 'history' } | { type: 'url', url: string }}
+   */
+  function resolveBackTarget(pathname, hasInAppHistory) {
+    if (hasInAppHistory) return { type: 'history' };
+    const match = typeof pathname === 'string' ? pathname.match(/^\/r\/([^/]+)\//) : null;
+    return { type: 'url', url: match ? `/r/${match[1]}/` : '/' };
   }
 
   /**
@@ -2051,6 +2097,8 @@
     let needsFullScan = true;
     let lastPostActive = false;
     let lastRouteKind = 'init';
+    // True once Reddit's SPA has changed route in this tab, so history.back() stays on Reddit.
+    let hasInAppHistory = false;
     let lastFeedSidebarCollapsed = false;
     let lastFeedSidebarExpanded = false;
     let lastHideRightSidebar = false;
@@ -2212,7 +2260,7 @@
       opBtn.className = 'rcu-next-op-btn';
       opBtn.hidden = true;
       opBtn.tabIndex = -1;
-      opBtn.setAttribute('title', 'Jump to next OP comment (O)');
+      opBtn.setAttribute('title', 'Jump to next OP comment');
       opBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         jumpToNextOpComment();
@@ -2420,9 +2468,11 @@
       });
 
       runIsolated('leftSidebarHidden', () => {
+        // Post pages only: feeds keep Reddit's left sidebar (and its toggle) untouched.
         const hideRail = Boolean(
           settings.enabled
           && settings.autoCollapseSidebar
+          && isPostPage(currentPath)
           && sidebarCollapser.syncHiddenState(currentPath, document)
         );
         if (hideRail) {
@@ -2518,6 +2568,7 @@
     function checkRouteChange() {
       if (location.pathname !== currentPath) {
         currentPath = location.pathname;
+        hasInAppHistory = true;
         postExitGuardStartedAt = 0;
         needsFullScan = true;
         lastNavigatedComment = null;
@@ -2586,32 +2637,87 @@
       });
     }
 
+    const DIALOG_SELECTOR = 'dialog[open], [aria-modal="true"], [role="dialog"], [role="alertdialog"]';
+
+    function isDialogOpen(event) {
+      const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+      for (let i = 0; i < path.length; i += 1) {
+        const node = path[i];
+        if (node && typeof node.matches === 'function' && node.matches(DIALOG_SELECTOR)) return true;
+      }
+      const dialogs = document.querySelectorAll(DIALOG_SELECTOR);
+      for (let i = 0; i < dialogs.length; i += 1) {
+        if (hasVisibleLayout(dialogs[i])) return true;
+      }
+      return false;
+    }
+
+    function getFocusedFeedPost() {
+      const el = lastNavigatedComment;
+      if (!el || !el.isConnected || !hasVisibleLayout(el)) return null;
+      return queryAll('feedPosts', document).includes(el) ? el : null;
+    }
+
+    function openFeedPost(post) {
+      const link = post.querySelector('a[slot="full-post-link"]')
+        || post.querySelector('a[href*="/comments/"]');
+      if (link) {
+        link.click(); // lets Reddit's own router handle the SPA navigation
+        return;
+      }
+      const permalink = post.getAttribute('permalink');
+      if (permalink) window.location.assign(permalink);
+    }
+
+    function goBackFromPost() {
+      const target = resolveBackTarget(location.pathname, hasInAppHistory);
+      if (target.type === 'history') {
+        history.back();
+      } else {
+        window.location.assign(target.url);
+      }
+    }
+
     function handleKeyDown(event) {
-      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
-        return;
-      }
       const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
-      const direction = NAV_KEY_DIRECTIONS[key];
-      if (!direction && key !== 'o') {
-        return;
+      if (!SHORTCUT_KEYS.includes(key)) {
+        return; // cheap exit for every other key before any DOM work
       }
-      if (isEditableEvent(event)) {
-        return;
-      }
-
       const onPost = isPostActive();
-      if (key === 'o') {
-        if (!onPost || !settings.opJump || event.repeat) return;
-        event.preventDefault();
-        runIsolated('opJumpShortcut', jumpToNextOpComment);
+      const action = resolveShortcutAction({
+        key,
+        onPost,
+        onFeed: !onPost && isFeedPage(currentPath, document),
+        enabled: Boolean(settings.enabled),
+        keyboardNav: Boolean(settings.keyboardNav),
+        repeat: Boolean(event.repeat),
+        modifier: Boolean(event.ctrlKey || event.metaKey || event.altKey),
+        composing: Boolean(event.isComposing),
+        editable: isEditableEvent(event),
+        defaultPrevented: Boolean(event.defaultPrevented),
+        dialogOpen: isDialogOpen(event),
+        hasFocusedPost: key === 'o' && Boolean(getFocusedFeedPost()),
+      });
+      if (!action) return;
+      // We own this key here: stop any page/site handler bound to the same letter from also acting.
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      if (action === 'open') {
+        runIsolated('openPostShortcut', () => {
+          const post = getFocusedFeedPost();
+          if (post) openFeedPost(post);
+        });
+        return;
+      }
+      if (action === 'back') {
+        runIsolated('backShortcut', goBackFromPost);
         return;
       }
 
-      if (!settings.enabled || !settings.keyboardNav) return;
+      const direction = action === 'next' ? 1 : -1;
       // Inside a post: top-level comments. On a feed: posts.
-      const listKey = onPost ? 'topLevelComments' : (isFeedPage(currentPath, document) ? 'feedPosts' : null);
-      if (!listKey) return;
-      event.preventDefault();
+      const listKey = onPost ? 'topLevelComments' : 'feedPosts';
 
       runIsolated('keyboardNav', () => {
         const items = queryAll(listKey, document).filter((el) => {
@@ -2716,7 +2822,9 @@
     );
     installUrlChangeWatcher(window, checkRouteChange);
     document.addEventListener('click', () => queueMicrotask(checkRouteChange), true);
-    document.addEventListener('keydown', handleKeyDown, false);
+    // Window capture phase runs before any page handler, so site shortcuts bound to the
+    // same letters cannot consume the event first. Editable targets are still skipped.
+    window.addEventListener('keydown', handleKeyDown, true);
     document.addEventListener('click', handleKbdFocusClick, false);
     document.addEventListener('DOMContentLoaded', () => {
       needsFullScan = true;
@@ -2766,6 +2874,8 @@
       isEditableEvent,
       computeNextCommentIndex,
       NAV_KEY_DIRECTIONS,
+      resolveShortcutAction,
+      resolveBackTarget,
     };
   }
 
