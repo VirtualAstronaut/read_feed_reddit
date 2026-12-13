@@ -634,9 +634,25 @@ async function runSuite() {
         const rightGap = item.frameRect.right - item.imgRect.right;
         const vDiff = Math.abs(topGap - bottomGap);
         const hDiff = Math.abs(leftGap - rightGap);
+        const detail = JSON.stringify({ topGap, bottomGap, leftGap, rightGap, item });
+        // The extension only controls horizontal sizing/centering of media (styles.css §8),
+        // so horizontal symmetry and containment are always enforced.
+        assert.ok(hDiff <= 8, `Foreground img not horizontally centered in media frame (hDiff=${hDiff.toFixed(1)}px): ${detail}`);
         assert.ok(
-          vDiff <= 8 && hDiff <= 8,
-          `Foreground img misaligned inside media frame (vDiff=${vDiff.toFixed(1)}px, hDiff=${hDiff.toFixed(1)}px): ${JSON.stringify({ topGap, bottomGap, leftGap, rightGap, item })}`
+          topGap >= -1 && bottomGap >= -1 && leftGap >= -1 && rightGap >= -1,
+          `Foreground img overflows its media frame: ${detail}`
+        );
+        // Reddit natively top-anchors images in frames taller than the image (verified identical
+        // with the extension disabled). Accept that letterbox only when the image is pinned to the
+        // top, fills the frame width, and keeps its natural aspect ratio; otherwise require centering.
+        const renderedRatio = item.imgRect.width / item.imgRect.height;
+        const naturalRatio = item.naturalWidth / item.naturalHeight;
+        const nativeTopAnchored = Math.abs(topGap) <= 1
+          && Math.abs(item.imgRect.width - item.frameRect.width) <= 2
+          && Math.abs(renderedRatio - naturalRatio) / naturalRatio <= 0.03;
+        assert.ok(
+          vDiff <= 8 || nativeTopAnchored,
+          `Foreground img vertically misaligned inside media frame (vDiff=${vDiff.toFixed(1)}px): ${detail}`
         );
       }
       return `Feed width=${Math.round(layout.width)}px centered; checked ${Math.min(3, mediaDiagnostics.length)} image posts`;
