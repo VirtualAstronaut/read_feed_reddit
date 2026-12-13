@@ -1,0 +1,841 @@
+/* Reddit Clean UI — Light-DOM & Sticky Header Styles
+ * Every rule is strictly gated behind html[data-rcu-active="true"] or #rcu-sticky-header.
+ */
+
+/* ==========================================================================
+   1. Centered Reading Layout (Post Pages Only)
+   ========================================================================== */
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] #right-sidebar-container,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] [data-testid="right-sidebar"] {
+  display: none !important;
+}
+
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] .main-container,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] #subgrid-container .main-container,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] .main-container:has(#right-sidebar-container) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  justify-items: center !important;
+}
+
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] #main-content,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] main.main {
+  width: min(var(--rcu-width, var(--rcu-reading-width, 740px)), calc(100vw - 32px)) !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] shreddit-post,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] shreddit-comment-tree,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] comment-composer-host {
+  width: min(var(--rcu-width, var(--rcu-reading-width, 740px)), 100%) !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] #main-content,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] main.main,
+html[data-rcu-active="true"][data-rcu-centered-layout="true"] shreddit-comment-tree {
+  overflow-x: clip !important;
+}
+
+/* ==========================================================================
+   2. Decluttered Comment Controls
+   ========================================================================== */
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment shreddit-comment-action-row,
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment [slot="actionRow"]:not(:has(shreddit-comment-action-row)) {
+  opacity: 0.55 !important;
+  transition: opacity 150ms ease !important;
+}
+
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment:is(:hover, :focus-within):not(:has(shreddit-comment:is(:hover, :focus-within))) > shreddit-comment-action-row,
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment:is(:hover, :focus-within):not(:has(shreddit-comment:is(:hover, :focus-within))) > [slot="actionRow"],
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment [slot="actionRow"]:is(:hover, :focus-within),
+html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment-action-row:is(:hover, :focus-within) {
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   3. Visual Hierarchy, Typography & Contrast
+   ========================================================================== */
+html[data-rcu-active="true"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"] shreddit-post .md,
+html[data-rcu-active="true"] shreddit-comment .md,
+html[data-rcu-active="true"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"] [id$="-comment-rtjson-content"],
+html[data-rcu-active="true"] [slot="text-body"] p,
+html[data-rcu-active="true"] [slot="text-body"] li,
+html[data-rcu-active="true"] [slot="comment"] p,
+html[data-rcu-active="true"] [slot="comment"] li {
+  font-size: var(--rcu-font-size, 15px) !important;
+  line-height: var(--rcu-line-height, 1.6) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-scale-titles="true"] shreddit-post [slot="title"],
+html[data-rcu-active="true"][data-rcu-scale-titles="true"] h1[slot="title"],
+html[data-rcu-active="true"][data-rcu-scale-titles="true"] shreddit-post h1 {
+  font-size: calc(var(--rcu-font-size, 15px) * 1.45) !important;
+  line-height: calc(var(--rcu-line-height, 1.6) * 0.85) !important;
+}
+
+html[data-rcu-custom-font="true"],
+html[data-rcu-custom-font="true"] body,
+html[data-rcu-custom-font="true"] shreddit-app,
+html[data-rcu-custom-font="true"] *:not(code):not(code *):not(pre):not(pre *):not(kbd):not(kbd *):not(samp):not(samp *):not(svg):not(svg *),
+html[data-rcu-custom-font="true"] button,
+html[data-rcu-custom-font="true"] input,
+html[data-rcu-custom-font="true"] textarea,
+html[data-rcu-custom-font="true"] select,
+html[data-rcu-custom-font="true"] #rcu-sticky-header,
+html[data-rcu-custom-font="true"] #rcu-sticky-header .rcu-sticky-title {
+  font-family: var(--rcu-font-family) !important;
+}
+
+html[data-rcu-custom-font="true"] :is(code, pre, kbd, samp),
+html[data-rcu-custom-font="true"] :is(code, pre, kbd, samp) * {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] shreddit-post .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] shreddit-comment .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="light"] [id$="-comment-rtjson-content"] {
+  color: #1A1A1B !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] shreddit-post .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] shreddit-comment .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-reading-theme="default"][data-rcu-high-contrast="true"][data-rcu-theme="dark"] [id$="-comment-rtjson-content"] {
+  color: #D7DADC !important;
+}
+
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] shreddit-comment[depth="0"]:not([data-rcu-first-top="true"]) {
+  margin-top: 16px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid rgba(128, 128, 128, 0.15) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] shreddit-post [slot="actionRow"],
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] shreddit-post [data-testid="post-action-bar"] {
+  padding-top: 2px !important;
+  padding-bottom: 2px !important;
+  min-height: 32px !important;
+}
+
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] comment-composer-host,
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] shreddit-composer,
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] [data-testid="comment-composer"],
+html[data-rcu-active="true"][data-rcu-thread-spacing="true"] faceplate-textarea-input[placeholder*="Join the conversation" i] {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
+}
+
+/* ==========================================================================
+   4. Reading Themes (Deferred to Phase 2)
+   TODO(Phase 2): Themes — restore Warm Sepia, True Black OLED, and Custom theme rules below.
+   ========================================================================== */
+/*
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"],
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] body,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-app {
+  --color-neutral-background: #F4ECD8 !important;
+  --color-neutral-background-medium: #F4ECD8 !important;
+  --color-neutral-background-strong: #EFE5CE !important;
+  --color-neutral-background-weak: #EFE5CE !important;
+  --color-neutral-background-container: #EFE5CE !important;
+  --color-neutral-background-hover: #E7DBBE !important;
+  --color-secondary-background: #EFE5CE !important;
+  --color-secondary-background-hover: #E7DBBE !important;
+  --color-button-secondary-background: #EFE5CE !important;
+  --color-button-secondary-background-hover: #E7DBBE !important;
+  --color-button-secondary-background-active: #E7DBBE !important;
+  --color-button-secondary-text: #3B3126 !important;
+  --color-button-secondary-border: rgba(59, 49, 38, 0.2) !important;
+  --color-neutral-content: #3B3126 !important;
+  --color-neutral-content-strong: #3B3126 !important;
+  --color-neutral-content-weak: #6E5D4B !important;
+  --color-neutral-border: rgba(59, 49, 38, 0.2) !important;
+  --color-neutral-border-weak: rgba(59, 49, 38, 0.14) !important;
+  --shreddit-content-background: #F4ECD8 !important;
+  --page-background-color: #F4ECD8 !important;
+  background-color: #F4ECD8 !important;
+  color: #3B3126 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] .main-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] #subgrid-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] #main-content,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-comment-tree {
+  background-color: #F4ECD8 !important;
+  color: #3B3126 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-post,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-composer,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] comment-composer-host {
+  background-color: #EFE5CE !important;
+  color: #3B3126 !important;
+  border-color: rgba(59, 49, 38, 0.16) !important;
+  border-radius: 8px;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] faceplate-textarea-input,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] reddit-header-large,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] reddit-header-small,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] header {
+  background-color: #EFE5CE !important;
+  color: #3B3126 !important;
+  border-color: rgba(59, 49, 38, 0.16) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-post [slot="title"],
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-post .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] shreddit-comment .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] [id$="-comment-rtjson-content"] {
+  color: #3B3126 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"][data-rcu-thread-spacing="true"] shreddit-comment[depth="0"]:not([data-rcu-first-top="true"]) {
+  border-top-color: rgba(59, 49, 38, 0.16) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"],
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] body,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-app {
+  --color-neutral-background: #000000 !important;
+  --color-neutral-background-medium: #000000 !important;
+  --color-neutral-background-strong: #0D0D0D !important;
+  --color-neutral-background-weak: #0D0D0D !important;
+  --color-neutral-background-container: #0D0D0D !important;
+  --color-neutral-background-hover: #171717 !important;
+  --color-secondary-background: #0D0D0D !important;
+  --color-secondary-background-hover: #171717 !important;
+  --color-button-secondary-background: #0D0D0D !important;
+  --color-button-secondary-background-hover: #171717 !important;
+  --color-button-secondary-background-active: #171717 !important;
+  --color-button-secondary-text: #E0E0E0 !important;
+  --color-button-secondary-border: #1F1F1F !important;
+  --color-neutral-content: #E0E0E0 !important;
+  --color-neutral-content-strong: #E0E0E0 !important;
+  --color-neutral-content-weak: #9A9A9A !important;
+  --color-neutral-border: #1F1F1F !important;
+  --color-neutral-border-weak: #1F1F1F !important;
+  --shreddit-content-background: #000000 !important;
+  --page-background-color: #000000 !important;
+  background-color: #000000 !important;
+  color: #E0E0E0 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] .main-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] #subgrid-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] #main-content,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-comment-tree {
+  background-color: #000000 !important;
+  color: #E0E0E0 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-post,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-composer,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] comment-composer-host {
+  background-color: #0D0D0D !important;
+  color: #E0E0E0 !important;
+  border-color: #1F1F1F !important;
+  border-radius: 8px;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] faceplate-textarea-input,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] reddit-header-large,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] reddit-header-small,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] header {
+  background-color: #0D0D0D !important;
+  color: #E0E0E0 !important;
+  border-color: #1F1F1F !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-post [slot="title"],
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-post .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] shreddit-comment .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] [id$="-comment-rtjson-content"] {
+  color: #E0E0E0 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"][data-rcu-thread-spacing="true"] shreddit-comment[depth="0"]:not([data-rcu-first-top="true"]) {
+  border-top-color: #1F1F1F !important;
+}
+*/
+
+/* TODO(Phase 2): Themes — Custom Dynamic Theme driven by --rcu-bg, --rcu-surface, --rcu-text, --rcu-accent
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"],
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] body,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-app {
+  --color-neutral-background: var(--rcu-bg) !important;
+  --color-neutral-background-medium: var(--rcu-bg) !important;
+  --color-neutral-background-strong: var(--rcu-surface) !important;
+  --color-neutral-background-weak: var(--rcu-surface) !important;
+  --color-neutral-background-container: var(--rcu-surface) !important;
+  --color-neutral-background-hover: color-mix(in srgb, var(--rcu-surface) 88%, var(--rcu-text) 12%) !important;
+  --color-secondary-background: var(--rcu-surface) !important;
+  --color-secondary-background-hover: color-mix(in srgb, var(--rcu-surface) 88%, var(--rcu-text) 12%) !important;
+  --color-button-secondary-background: var(--rcu-surface) !important;
+  --color-button-secondary-background-hover: color-mix(in srgb, var(--rcu-surface) 88%, var(--rcu-text) 12%) !important;
+  --color-button-secondary-background-active: color-mix(in srgb, var(--rcu-surface) 88%, var(--rcu-text) 12%) !important;
+  --color-button-secondary-text: var(--rcu-text) !important;
+  --color-button-secondary-border: color-mix(in srgb, var(--rcu-text) 16%, transparent) !important;
+  --color-neutral-content: var(--rcu-text) !important;
+  --color-neutral-content-strong: var(--rcu-text) !important;
+  --color-neutral-content-weak: color-mix(in srgb, var(--rcu-text) 68%, transparent) !important;
+  --color-neutral-border: color-mix(in srgb, var(--rcu-text) 16%, transparent) !important;
+  --color-neutral-border-weak: color-mix(in srgb, var(--rcu-text) 12%, transparent) !important;
+  --shreddit-content-background: var(--rcu-bg) !important;
+  --page-background-color: var(--rcu-bg) !important;
+  background-color: var(--rcu-bg) !important;
+  color: var(--rcu-text) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] .main-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] #subgrid-container,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] #main-content,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-comment-tree {
+  background-color: var(--rcu-bg) !important;
+  color: var(--rcu-text) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-post,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-composer,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] comment-composer-host {
+  background-color: var(--rcu-surface) !important;
+  color: var(--rcu-text) !important;
+  border-color: color-mix(in srgb, var(--rcu-text) 16%, transparent) !important;
+  border-radius: 8px;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] faceplate-textarea-input,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] reddit-header-large,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] reddit-header-small,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] header {
+  background-color: var(--rcu-surface) !important;
+  color: var(--rcu-text) !important;
+  border-color: color-mix(in srgb, var(--rcu-text) 16%, transparent) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-post [slot="title"],
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-post [slot="text-body"],
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-post .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] shreddit-comment .md,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] [id$="-post-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] [id$="-comment-rtjson-content"] {
+  color: var(--rcu-text) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] [slot="comment"] a,
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] [slot="text-body"] a {
+  color: var(--rcu-accent) !important;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"][data-rcu-thread-spacing="true"] shreddit-comment[depth="0"]:not([data-rcu-first-top="true"]) {
+  border-top-color: color-mix(in srgb, var(--rcu-text) 16%, transparent) !important;
+}
+*/
+
+/* TODO(Phase 2): Themes — Shared full-bleed canvas gutters, outer rails, pills, search/sort controls & action bar text across reading themes
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) .grid-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) .subgrid-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #subgrid-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) .main-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #main-content,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) main.main,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #flex-left-nav-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #left-sidebar-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) reddit-sidebar-nav#left-sidebar,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) reddit-sidebar-nav,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #left-sidebar,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) #right-sidebar-container,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) [data-testid="right-sidebar"] {
+  background-color: var(--rcu-bg, var(--color-neutral-background)) !important;
+  color: var(--rcu-text, var(--color-neutral-content)) !important;
+  border-color: var(--color-neutral-border) !important;
+}
+
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post .button-secondary:not([upvote]):not([downvote]),
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post button.button-secondary:not([upvote]):not([downvote]),
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post [data-post-click-location="vote"],
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post [data-post-click-location="comments"],
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post [slot="actionRow"] > *,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post [data-testid="post-action-bar"] > *,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) reddit-search-large,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-sort-dropdown,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-sort-dropdown button,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) comment-body-header button,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) comment-body-header input,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) comment-body-header [slot="search-input"],
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) [data-testid="comments-page-search-input"] {
+  background-color: var(--rcu-surface, var(--color-neutral-background-strong)) !important;
+  color: var(--rcu-text, var(--color-neutral-content)) !important;
+  border: 1px solid var(--color-neutral-border) !important;
+}
+
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post button[upvote],
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-post button[downvote] {
+  background-color: transparent !important;
+  border: none !important;
+}
+
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment [slot="actionRow"],
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row button:not([aria-pressed="true"]),
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row a,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row span,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row svg,
+html[data-rcu-active="true"]:is([data-rcu-reading-theme="sepia"], [data-rcu-reading-theme="oled"], [data-rcu-reading-theme="custom"]) shreddit-comment-action-row faceplate-number {
+  color: var(--rcu-text, var(--color-neutral-content)) !important;
+}
+*/
+
+/* ==========================================================================
+   5. Noise Removal: Promoted Ads & Vote Counts
+   ========================================================================== */
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] shreddit-ad-post,
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] shreddit-comments-page-ad,
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] shreddit-dynamic-ad-link,
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] [data-rcu-promoted-hidden="true"],
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] [data-testid="promoted-comment"],
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] [data-before-content="advertisement"],
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] shreddit-comment[is-promoted],
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] shreddit-post[is-promoted],
+html[data-rcu-active="true"][data-rcu-hide-ads="true"] [promoted="true"] {
+  display: none !important;
+}
+
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] shreddit-comment-action-row faceplate-number,
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] shreddit-post [data-post-click-location="vote"] faceplate-number,
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] shreddit-post [data-testid*="vote" i] faceplate-number,
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] shreddit-post [slot="vote-button"] faceplate-number,
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] [data-testid="vote-count"],
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] [slot="vote-number"],
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] [data-testid="post-score"],
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] [data-testid="comment-score"],
+html[data-rcu-active="true"][data-rcu-hide-votes="true"] shreddit-comment-action-row .score {
+  display: none !important;
+}
+
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [slot="commentAvatar"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [data-testid="comment-author-avatar"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-post [slot="authorAvatar"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-post [data-testid="post-author-avatar"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment shreddit-avatar,
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-post shreddit-avatar,
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment faceplate-tracker[noun="user_avatar"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-post faceplate-tracker[noun="user_avatar"] {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [slot="commentMeta"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [data-testid="comment-author-info"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [slot="comment"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [id$="-comment-rtjson-content"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment [slot="actionRow"],
+html[data-rcu-active="true"][data-rcu-hide-avatars="true"] shreddit-comment shreddit-comment-action-row {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* ==========================================================================
+   6. Reading Ergonomics: Keyboard Focus & Sticky Post Header
+   ========================================================================== */
+html[data-rcu-active="true"] shreddit-comment[data-rcu-kbd-focus="true"] {
+  outline: 2px solid rgba(255, 69, 0, 0.55) !important;
+  outline-offset: 4px !important;
+  border-radius: 6px !important;
+  transition: outline-color 300ms ease !important;
+}
+
+#rcu-sticky-header {
+  position: fixed;
+  top: var(--rcu-nav-height, 56px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+
+#rcu-sticky-header[data-visible="true"] {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+#rcu-sticky-header .rcu-sticky-inner {
+  width: min(var(--rcu-width, var(--rcu-reading-width, 740px)), calc(100vw - 32px));
+  max-width: 100%;
+  height: 38px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 0 0 10px 10px;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-top: none;
+  cursor: pointer;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+html[data-rcu-theme="light"] #rcu-sticky-header .rcu-sticky-inner {
+  background: rgba(255, 255, 255, 0.86);
+  color: #1A1A1B;
+}
+
+html[data-rcu-theme="dark"] #rcu-sticky-header .rcu-sticky-inner {
+  background: rgba(19, 20, 22, 0.84);
+  color: #D7DADC;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* TODO(Phase 2): Themes — Sticky Header Sepia / OLED / Custom
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] #rcu-sticky-header .rcu-sticky-inner {
+  background: rgba(239, 229, 206, 0.92);
+  color: #3B3126;
+  border-color: rgba(59, 49, 38, 0.2);
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] #rcu-sticky-header .rcu-sticky-inner {
+  background: rgba(13, 13, 13, 0.90);
+  color: #E0E0E0;
+  border-color: #1F1F1F;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] #rcu-sticky-header .rcu-sticky-inner {
+  background: color-mix(in srgb, var(--rcu-surface) 92%, transparent);
+  color: var(--rcu-text);
+  border-color: color-mix(in srgb, var(--rcu-text) 18%, transparent);
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="custom"] #rcu-sticky-header .rcu-next-op-btn {
+  border-color: color-mix(in srgb, var(--rcu-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--rcu-accent) 14%, transparent);
+  color: var(--rcu-accent);
+}
+*/
+
+#rcu-sticky-header .rcu-sticky-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#rcu-sticky-header .rcu-next-op-btn {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 121, 211, 0.35);
+  background: rgba(0, 121, 211, 0.1);
+  color: #0079D3;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+#rcu-sticky-header .rcu-next-op-btn[hidden] {
+  display: none;
+}
+
+#rcu-sticky-header .rcu-next-op-btn:hover {
+  background: rgba(0, 121, 211, 0.18);
+  border-color: rgba(0, 121, 211, 0.55);
+}
+
+html[data-rcu-theme="dark"] #rcu-sticky-header .rcu-next-op-btn {
+  border-color: rgba(79, 188, 255, 0.35);
+  background: rgba(79, 188, 255, 0.12);
+  color: #4FBCFF;
+}
+
+html[data-rcu-theme="dark"] #rcu-sticky-header .rcu-next-op-btn:hover {
+  background: rgba(79, 188, 255, 0.22);
+}
+
+/* TODO(Phase 2): Themes — OP button Sepia & OLED
+html[data-rcu-active="true"][data-rcu-reading-theme="oled"] #rcu-sticky-header .rcu-next-op-btn {
+  border-color: rgba(79, 188, 255, 0.35);
+  background: rgba(79, 188, 255, 0.12);
+  color: #4FBCFF;
+}
+
+html[data-rcu-active="true"][data-rcu-reading-theme="sepia"] #rcu-sticky-header .rcu-next-op-btn {
+  border-color: rgba(139, 90, 43, 0.4);
+  background: rgba(139, 90, 43, 0.12);
+  color: #7A4B1E;
+}
+*/
+
+#rcu-sticky-header .rcu-sticky-top-hint {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   7. Feed Pages: Collapsible Right Sidebar & Persistent Route Suppression
+   ========================================================================== */
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) #right-sidebar-container,
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) aside[aria-label="Recent posts"],
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) recent-posts,
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) [data-testid="right-sidebar"] {
+  display: none !important;
+}
+
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) .main-container:has(#right-sidebar-container),
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) .main-container:has(aside[aria-label="Recent posts"]),
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) .main-container:has(recent-posts),
+html.rcu-enabled.rcu-hide-right-sidebar:not([data-rcu-feed-sidebar="expanded"]) .main-container:has([data-testid="right-sidebar"]) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: center !important;
+}
+
+html[data-rcu-feed-sidebar="collapsed"] #right-sidebar-container,
+html[data-rcu-feed-sidebar="collapsed"] aside[aria-label="Recent posts"],
+html[data-rcu-feed-sidebar="collapsed"] recent-posts {
+  display: none !important;
+}
+
+html[data-rcu-feed-sidebar="collapsed"] .main-container,
+html[data-rcu-feed-sidebar="collapsed"] #subgrid-container .main-container,
+html[data-rcu-feed-sidebar="collapsed"] .main-container:has(#right-sidebar-container) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  justify-items: center !important;
+}
+
+html[data-rcu-feed-sidebar="collapsed"] #main-content,
+html[data-rcu-feed-sidebar="collapsed"] main.main,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-feed,
+html[data-rcu-feed-sidebar="collapsed"] [slot="post-feed"] {
+  width: min(var(--rcu-width, var(--rcu-reading-width, 740px)), calc(100vw - 32px)) !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+  overflow-x: clip !important;
+}
+
+html[data-rcu-feed-sidebar="collapsed"] #main-content shreddit-post,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-feed shreddit-post {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Feed Pages: Manually Expanded Right Sidebar (Responsive 2-Column Centered <= 1080px) */
+html[data-rcu-feed-sidebar="expanded"] .main-container,
+html[data-rcu-feed-sidebar="expanded"] #subgrid-container .main-container,
+html[data-rcu-feed-sidebar="expanded"] .main-container:has(#right-sidebar-container) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 316px) !important;
+  gap: 24px !important;
+  width: min(1080px, calc(100vw - 32px)) !important;
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  align-items: start !important;
+  box-sizing: border-box !important;
+}
+
+html[data-rcu-feed-sidebar="expanded"] #main-content,
+html[data-rcu-feed-sidebar="expanded"] main.main,
+html[data-rcu-feed-sidebar="expanded"] shreddit-feed,
+html[data-rcu-feed-sidebar="expanded"] [slot="post-feed"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: 0 !important;
+  box-sizing: border-box !important;
+  overflow-x: clip !important;
+}
+
+html[data-rcu-feed-sidebar="expanded"] #right-sidebar-container,
+html[data-rcu-feed-sidebar="expanded"] aside[aria-label="Recent posts"],
+html[data-rcu-feed-sidebar="expanded"] recent-posts {
+  display: block !important;
+  width: 100% !important;
+  max-width: 316px !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* ==========================================================================
+   8. Responsive Media Containers & Small-Viewport Breakpoints
+   ========================================================================== */
+html[data-rcu-active="true"] shreddit-post [slot="post-media-container"],
+html[data-rcu-active="true"] shreddit-post shreddit-gallery-carousel,
+html[data-rcu-active="true"] shreddit-post faceplate-carousel,
+html[data-rcu-active="true"] shreddit-post gallery-carousel,
+html[data-rcu-active="true"] shreddit-post shreddit-aspect-ratio,
+html[data-rcu-active="true"] shreddit-post shreddit-media-lightbox-listener,
+html[data-rcu-active="true"] shreddit-post shreddit-player,
+html[data-rcu-active="true"] shreddit-post shreddit-player-2,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post [slot="post-media-container"],
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post shreddit-gallery-carousel,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post faceplate-carousel,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post gallery-carousel,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post shreddit-aspect-ratio,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post shreddit-media-lightbox-listener,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post shreddit-player,
+html[data-rcu-feed-sidebar="collapsed"] shreddit-post shreddit-player-2,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post [slot="post-media-container"],
+html[data-rcu-feed-sidebar="expanded"] shreddit-post shreddit-gallery-carousel,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post faceplate-carousel,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post gallery-carousel,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post shreddit-aspect-ratio,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post shreddit-media-lightbox-listener,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post shreddit-player,
+html[data-rcu-feed-sidebar="expanded"] shreddit-post shreddit-player-2 {
+  max-width: 100% !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 1024px) {
+  html[data-rcu-active="true"][data-rcu-centered-layout="true"] #subgrid-container,
+  html[data-rcu-active="true"][data-rcu-centered-layout="true"] .subgrid-container,
+  html[data-rcu-feed-sidebar="collapsed"] #subgrid-container,
+  html[data-rcu-feed-sidebar="collapsed"] .subgrid-container,
+  html[data-rcu-feed-sidebar="expanded"] #subgrid-container,
+  html[data-rcu-feed-sidebar="expanded"] .subgrid-container {
+    padding-inline: 0 !important;
+  }
+
+  html[data-rcu-active="true"][data-rcu-centered-layout="true"] .main-container,
+  html[data-rcu-feed-sidebar="collapsed"] .main-container,
+  html[data-rcu-feed-sidebar="expanded"] .main-container {
+    padding-inline: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  html[data-rcu-active="true"][data-rcu-centered-layout="true"] #main-content,
+  html[data-rcu-active="true"][data-rcu-centered-layout="true"] main.main,
+  html[data-rcu-feed-sidebar="collapsed"] #main-content,
+  html[data-rcu-feed-sidebar="collapsed"] main.main,
+  html[data-rcu-feed-sidebar="collapsed"] shreddit-feed,
+  html[data-rcu-feed-sidebar="collapsed"] [slot="post-feed"] {
+    width: min(var(--rcu-width, var(--rcu-reading-width, 740px)), 100%) !important;
+    max-width: 100% !important;
+  }
+
+  html[data-rcu-feed-sidebar="expanded"] .main-container,
+  html[data-rcu-feed-sidebar="expanded"] #subgrid-container .main-container,
+  html[data-rcu-feed-sidebar="expanded"] .main-container:has(#right-sidebar-container) {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) !important;
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  html[data-rcu-feed-sidebar="collapsed"][data-rcu-feed-toggle="true"] #main-content,
+  html[data-rcu-feed-sidebar="collapsed"][data-rcu-feed-toggle="true"] main.main,
+  html[data-rcu-feed-sidebar="expanded"][data-rcu-feed-toggle="true"] #main-content,
+  html[data-rcu-feed-sidebar="expanded"][data-rcu-feed-toggle="true"] main.main,
+  html[data-rcu-feed-sidebar="expanded"][data-rcu-feed-toggle="true"] #right-sidebar-container {
+    padding-top: 44px !important;
+  }
+
+  #rcu-feed-sidebar-toggle {
+    top: calc(var(--rcu-nav-height, 56px) + 8px);
+    right: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  html[data-rcu-feed-sidebar="expanded"] .main-container,
+  html[data-rcu-feed-sidebar="expanded"] #subgrid-container .main-container,
+  html[data-rcu-feed-sidebar="expanded"] .main-container:has(#right-sidebar-container) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+#rcu-feed-sidebar-toggle {
+  position: fixed;
+  top: calc(var(--rcu-nav-height, 56px) + 14px);
+  right: 16px;
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+html[data-rcu-theme="light"] #rcu-feed-sidebar-toggle {
+  background: rgba(255, 255, 255, 0.9);
+  color: #1A1A1B;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+html[data-rcu-theme="light"] #rcu-feed-sidebar-toggle:hover {
+  background: #f2f4f5;
+  border-color: rgba(0, 0, 0, 0.28);
+}
+
+html[data-rcu-theme="dark"] #rcu-feed-sidebar-toggle {
+  background: rgba(26, 28, 30, 0.9);
+  color: #D7DADC;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
+}
+
+html[data-rcu-theme="dark"] #rcu-feed-sidebar-toggle:hover {
+  background: #27292d;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+#rcu-feed-sidebar-toggle:focus-visible {
+  outline: 2px solid #FF4500;
+  outline-offset: 2px;
+}
