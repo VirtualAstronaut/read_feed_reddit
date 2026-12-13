@@ -1605,7 +1605,40 @@
       return false;
     }
 
-    return { maybeCollapse, resetForPath };
+    /**
+     * Whether the left rail should be hidden (and its outer grid track
+     * collapsed) so the reading column centers across the full viewport.
+     * Logged-out pages render no nav toggle, so the promo rail can never be
+     * collapsed natively — hide it directly. With a toggle present, only
+     * hide when collapsed; a manually opened sidebar (expanded) is preserved.
+     * @param {string} pathname
+     * @param {ParentNode} doc
+     * @returns {boolean}
+     */
+    function syncHiddenState(pathname, doc) {
+      if (!doc) return false;
+      const rail = queryFirst('leftSidebarRail', doc);
+      if (!rail) return false;
+      const toggleBtn = findSidebarToggleButton(doc);
+      // Only trust a toggle that actually controls the left rail; unrelated
+      // aria-expanded buttons (e.g. header menus) must not flip this state.
+      const controls = toggleBtn && typeof toggleBtn.getAttribute === 'function'
+        ? (toggleBtn.getAttribute('aria-controls') || '')
+        : '';
+      const toggleId = toggleBtn && typeof toggleBtn.id === 'string' ? toggleBtn.id : '';
+      const trustedToggle = Boolean(toggleBtn) && (controls.includes('left') || toggleId.includes('left-nav'));
+      if (!trustedToggle) {
+        // No (trusted) toggle: logged-out rail cannot be collapsed natively.
+        // Rail existence is enough — visibility at one instant races mounting.
+        return true;
+      }
+      const expanded = toggleBtn.getAttribute('aria-expanded');
+      if (expanded === 'true') return false;
+      if (expanded === 'false') return true;
+      return collapsedPath === pathname;
+    }
+
+    return { maybeCollapse, resetForPath, syncHiddenState };
   }
 
   /**
@@ -2361,6 +2394,19 @@
           const globalFont = settings.enabled ? resolveFontFamily(settings) : '';
           applyGlobalFontTokens(appEl, globalFont, settings.fontFamilyPreset);
           applyNativeThemeTokens(appEl, active ? resolveNativeThemeTokens(settings, theme, false) : null);
+        }
+      });
+
+      runIsolated('leftSidebarHidden', () => {
+        const hideRail = Boolean(
+          settings.enabled
+          && settings.autoCollapseSidebar
+          && sidebarCollapser.syncHiddenState(currentPath, document)
+        );
+        if (hideRail) {
+          document.documentElement.setAttribute('data-rcu-left-sidebar-hidden', 'true');
+        } else {
+          document.documentElement.removeAttribute('data-rcu-left-sidebar-hidden');
         }
       });
 

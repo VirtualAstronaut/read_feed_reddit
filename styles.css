@@ -42,6 +42,37 @@ html[data-rcu-active="true"][data-rcu-centered-layout="true"] shreddit-comment-t
 }
 
 /* ==========================================================================
+   1b. Left Sidebar Track Collapse (true viewport centering)
+
+   Reddit's outer .grid-container reserves a ~315px first track for the left
+   rail even when the rail is hidden/collapsed (notably the logged-out promo
+   rail, which has no native toggle). When content.js flags the rail hidden
+   via data-rcu-left-sidebar-hidden, collapse that track and the subgrid's
+   inline padding so the reading column centers across the full viewport.
+   Manually opened sidebars clear the attribute, restoring Reddit's layout.
+   ========================================================================== */
+html[data-rcu-left-sidebar-hidden="true"] #left-sidebar-container,
+html[data-rcu-left-sidebar-hidden="true"] #flex-left-nav-container {
+  display: none !important;
+  /* Post-page bundles re-assert display on the rail; visibility guarantees
+     it never paints over the centered column even if display is overridden. */
+  visibility: hidden !important;
+}
+
+html[data-rcu-left-sidebar-hidden="true"] #subgrid-container {
+  padding-inline: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-inline: 0 !important;
+}
+
+@media (min-width: 768px) {
+  html[data-rcu-left-sidebar-hidden="true"] .grid-container {
+    grid-template-columns: 0 minmax(0, 1fr) !important;
+  }
+}
+
+/* ==========================================================================
    2. Decluttered Comment Controls
    ========================================================================== */
 html[data-rcu-active="true"][data-rcu-dim-actions="true"] shreddit-comment shreddit-comment-action-row,
