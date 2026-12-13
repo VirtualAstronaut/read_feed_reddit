@@ -525,6 +525,7 @@ test('styles.css parses cleanly with balanced braces and gates all page rules be
     for (const sel of splitTopLevelCommas(selectorBlock)) {
       const gated = sel.startsWith('html[data-rcu-active="true"]')
         || sel.startsWith('html.rcu-enabled.rcu-hide-right-sidebar')
+        || sel.startsWith('html.rcu-enabled ')
         || sel.startsWith('html[data-rcu-feed-sidebar="collapsed"]')
         || sel.startsWith('html[data-rcu-feed-sidebar="expanded"]')
         || sel.startsWith('html[data-rcu-custom-font="true"]')
@@ -886,7 +887,7 @@ test('popup.html defines Loadouts + Customize tabs and popup.js wires one-click 
   assert.equal(valueBadges.get('fontSize').textContent, '16px');
   assert.equal(savedWrites[savedWrites.length - 1].activePreset, 'deep-reader');
 
-  // Clicking Power / Wide applies 920px wide reading scheme with J/K/O nav
+  // Clicking Power / Wide applies 920px wide reading scheme with K/M/O nav
   powerCard.click();
   assert.equal(powerCard.getAttribute('data-active'), 'true');
   assert.equal(valueBadges.get('readingWidth').textContent, '920px');
