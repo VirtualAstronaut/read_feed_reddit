@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reddit Clean UI</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f6f7f8;
+      --surface-strong: #ebedef;
+      --border: rgba(0, 0, 0, 0.1);
+      --text: #1a1a1b;
+      --muted: #64696e;
+      --accent: #ff4500;
+      --track: #cfd4d9;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #131416;
+        --surface: #1c1e21;
+        --surface-strong: #272a2e;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #d7dadc;
+        --muted: #8e9399;
+        --track: #3a3d42;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 356px;
+      padding: 12px 14px 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-icon {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 auto;
+      display: block;
+      border-radius: 5px;
+    }
+
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: rgba(255, 69, 0, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(255, 69, 0, 0.35);
+    }
+
+    .status-pill[hidden] {
+      display: none;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      background: var(--surface-strong);
+      padding: 3px;
+      border-radius: 9px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .custom-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: rgba(255, 69, 0, 0.08);
+      border: 1px solid rgba(255, 69, 0, 0.28);
+      font-size: 11.5px;
+    }
+
+    .custom-banner[hidden] {
+      display: none;
+    }
+
+    .custom-banner-text {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .tab-panels {
+      transition: opacity 150ms ease;
+    }
+
+    body[data-disabled="true"] .tab-panels {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    .loadouts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .loadout-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+    }
+
+    .loadout-card:hover {
+      background: var(--surface-strong);
+      border-color: rgba(128, 128, 128, 0.35);
+    }
+
+    .loadout-card[data-active="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+      background: var(--bg);
+    }
+
+    .loadout-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .loadout-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .scheme-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .scheme-badge svg {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 auto;
+    }
+
+    .loadout-active-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 140ms ease;
+    }
+
+    .loadout-card[data-active="true"] .loadout-active-dot {
+      opacity: 1;
+    }
+
+    .loadout-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .loadout-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .sections {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .group-header .group-title {
+      margin-bottom: 0;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .reset-link:hover {
+      text-decoration: underline;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+
+    .row-label {
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .row-hint {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 19px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--track);
+      transition: background-color 150ms ease;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 150ms ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(15px);
+    }
+
+    .switch input:focus-visible + .slider {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .range-row {
+      padding: 4px 0;
+    }
+
+    .range-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 3px;
+    }
+
+    .range-val {
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .slider-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-btn {
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .step-btn:hover {
+      background: var(--surface-strong);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 16px;
+    }
+
+    .field-row {
+      padding: 4px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .select-input,
+    .text-input {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .custom-font-wrap[hidden],
+    .custom-theme-panel[hidden] {
+      display: none;
+    }
+
+    .theme-block {
+      padding-top: 6px;
+    }
+
+    .theme-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      background: var(--surface-strong);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .seg-option {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .seg-option input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .seg-option span {
+      width: 100%;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 2px;
+      border-radius: 6px;
+      color: var(--muted);
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .seg-option input:checked + span {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+
+    .seg-option input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .custom-theme-panel {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .preset-chip {
+      flex: 1 1 auto;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .preset-chip:hover {
+      background: var(--surface-strong);
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .color-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .color-item input[type="color"] {
+      width: 24px;
+      height: 20px;
+      border: none;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-row">
+        <img class="brand-icon" src="icons/icon48.png" width="20" height="20" alt="">
+        <h1>Reddit Clean UI</h1>
+        <span id="rcu-custom-pill" class="status-pill" hidden>Custom</span>
+      </div>
+    </div>
+    <label class="switch" title="Enable or disable Reddit Clean UI">
+      <input type="checkbox" role="switch" data-setting="enabled" aria-label="Enable Reddit Clean UI">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Extension views">
+    <button type="button" class="tab-btn" role="tab" data-tab-btn="loadouts" aria-selected="true">Loadouts</button>
+    <button type="button" class="tab-btn" role="tab" data-tab-btn="customize" aria-selected="false">Customize</button>
+  </nav>
+
+  <div id="rcu-custom-banner" class="custom-banner" hidden>
+    <span id="rcu-custom-banner-label" class="custom-banner-text">Custom tweaks active</span>
+    <button type="button" id="rcu-reset-preset" class="reset-link">Reset to Preset</button>
+  </div>
+
+  <div class="tab-panels">
+    <section class="tab-panel" role="tabpanel" data-tab-panel="loadouts">
+      <div class="loadouts-grid">
+        <button type="button" class="loadout-card" data-preset="clean-default" data-active="true" aria-pressed="true">
+          <div class="loadout-top">
+            <span class="scheme-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="3.5" y="2.5" width="9" height="11" rx="1.5"/>
+                <path d="M5.5 6h5M5.5 9h5"/>
+              </svg>
+              <span>740px</span>
+            </span>
+            <span class="loadout-active-dot" aria-hidden="true"></span>
+          </div>
+          <span class="loadout-title">Clean Default</span>
+          <span class="loadout-desc">740px · Balanced layout, ads &amp; AutoMod hidden</span>
+        </button>
+
+        <button type="button" class="loadout-card" data-preset="deep-reader" data-active="false" aria-pressed="false">
+          <div class="loadout-top">
+            <span class="scheme-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M3 4.5h10M5 8h6M4 11.5h8"/>
+              </svg>
+              <span>Serif</span>
+            </span>
+            <span class="loadout-active-dot" aria-hidden="true"></span>
+          </div>
+          <span class="loadout-title">Deep Reader</span>
+          <span class="loadout-desc">680px · Editorial serif, larger text, votes hidden</span>
+        </button>
+
+        <button type="button" class="loadout-card" data-preset="power-wide" data-active="false" aria-pressed="false">
+          <div class="loadout-top">
+            <span class="scheme-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M5.5 5L2.5 8l3 3M10.5 5l3 3-3 3M3 8h10"/>
+              </svg>
+              <span>Wide</span>
+            </span>
+            <span class="loadout-active-dot" aria-hidden="true"></span>
+          </div>
+          <span class="loadout-title">Power / Wide</span>
+          <span class="loadout-desc">920px · Wide view &amp; J/K/O nav</span>
+        </button>
+
+        <button type="button" class="loadout-card" data-preset="minimalist" data-active="false" aria-pressed="false">
+          <div class="loadout-top">
+            <span class="scheme-badge">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M3 4h10M3 8h10M3 12h6"/>
+              </svg>
+              <span>Compact</span>
+            </span>
+            <span class="loadout-active-dot" aria-hidden="true"></span>
+          </div>
+          <span class="loadout-title">Minimalist</span>
+          <span class="loadout-desc">760px · Compact text, avatars &amp; votes hidden</span>
+        </button>
+      </div>
+    </section>
+
+    <main class="tab-panel sections" role="tabpanel" data-tab-panel="customize" hidden>
+      <section class="group">
+        <h2 class="group-title">Layout</h2>
+        <label class="row">
+          <span class="row-label">Centered Reading Column<span class="row-hint">Hide right rail &amp; center posts</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="centeredLayout">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Auto-Collapse Left Sidebar<span class="row-hint">Collapse once when opening posts</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="autoCollapseSidebar">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Collapsible Feed Right Sidebar<span class="row-hint">Toggle Recent Posts rail on feeds</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="collapsibleFeedSidebar">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <section class="group">
+        <h2 class="group-title">Noise Removal</h2>
+        <label class="row">
+          <span class="row-label">Auto-Collapse AutoModerator<span class="row-hint">Collapse pinned bot comment once</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="autoCollapseAutoMod">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Hide Promoted / Ad Units<span class="row-hint">Remove ad posts &amp; sponsored comments</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="hidePromotedAds">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Hide Vote Counts / Karma<span class="row-hint">Keep upvote/downvote buttons active</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="hideVoteCounts">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Hide User Avatars<span class="row-hint">Compact comment headers without avatars</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="hideAvatars">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <section class="group">
+        <div class="group-header">
+          <h2 class="group-title">Typography</h2>
+          <button type="button" id="rcu-reset-typography" class="reset-link" title="Reset typography defaults">Reset to Defaults</button>
+        </div>
+
+        <div class="field-row">
+          <label class="row-label" for="rcu-font-preset">Font Family</label>
+          <select id="rcu-font-preset" class="select-input" data-setting="fontFamilyPreset">
+            <option value="default">Reddit Default</option>
+            <option value="sans">System Sans</option>
+            <option value="serif">Editorial Serif</option>
+            <option value="mono">Readable Mono</option>
+            <option value="custom">Custom Font</option>
+          </select>
+        </div>
+        <div id="rcu-custom-font-wrap" class="field-row custom-font-wrap" hidden>
+          <input id="rcu-custom-font" type="text" class="text-input" data-setting="customFontFamily" placeholder="e.g., Inter, IBM Plex Sans, SF Pro Text" aria-label="Custom font family name">
+        </div>
+
+        <div class="range-row">
+          <div class="range-meta">
+            <label class="row-label" for="rcu-width">Reading Width</label>
+            <span class="range-val" data-value-for="readingWidth">740px</span>
+          </div>
+          <input id="rcu-width" type="range" min="600" max="1000" step="10" value="740" data-setting="readingWidth">
+        </div>
+
+        <div class="range-row">
+          <div class="range-meta">
+            <label class="row-label" for="rcu-font-size">Font Size</label>
+            <span class="range-val" data-value-for="fontSize">15px</span>
+          </div>
+          <div class="slider-stepper">
+            <button type="button" class="step-btn" data-step-for="fontSize" data-step="-1" aria-label="Decrease font size">-</button>
+            <input id="rcu-font-size" type="range" min="13" max="22" step="1" value="15" data-setting="fontSize">
+            <button type="button" class="step-btn" data-step-for="fontSize" data-step="1" aria-label="Increase font size">+</button>
+          </div>
+        </div>
+
+        <div class="range-row">
+          <div class="range-meta">
+            <label class="row-label" for="rcu-line-height">Line Height</label>
+            <span class="range-val" data-value-for="lineHeight">1.60</span>
+          </div>
+          <div class="slider-stepper">
+            <button type="button" class="step-btn" data-step-for="lineHeight" data-step="-0.05" aria-label="Decrease line height">-</button>
+            <input id="rcu-line-height" type="range" min="1.3" max="1.9" step="0.05" value="1.6" data-setting="lineHeight">
+            <button type="button" class="step-btn" data-step-for="lineHeight" data-step="0.05" aria-label="Increase line height">+</button>
+          </div>
+        </div>
+
+        <label class="row">
+          <span class="row-label">Scale Post Titles<span class="row-hint">Scale titles proportionally with body size</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="scalePostTitles">
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <!-- TODO(Phase 2): Themes - Theme selector and custom theme pickers deferred to Phase 2.
+        <div class="theme-block">
+          <span class="theme-label">Reading Theme</span>
+          <div class="segmented" role="radiogroup" aria-label="Reading Theme">
+            <label class="seg-option">
+              <input type="radio" name="readingTheme" value="default" data-setting="readingTheme" checked>
+              <span>Default</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="readingTheme" value="sepia" data-setting="readingTheme">
+              <span>Sepia</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="readingTheme" value="oled" data-setting="readingTheme">
+              <span>OLED</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="readingTheme" value="custom" data-setting="readingTheme">
+              <span>Custom</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="rcu-custom-theme-panel" class="custom-theme-panel" hidden>
+          <div class="preset-row">
+            <button type="button" class="preset-chip" data-theme-preset="nord">Nord</button>
+            <button type="button" class="preset-chip" data-theme-preset="solarized">Solarized Light</button>
+            <button type="button" class="preset-chip" data-theme-preset="gruvbox">Gruvbox Dark</button>
+          </div>
+          <div class="color-grid">
+            <label class="color-item">
+              <span>Background</span>
+              <input type="color" data-setting="customThemeBg" value="#2e3440">
+            </label>
+            <label class="color-item">
+              <span>Surface</span>
+              <input type="color" data-setting="customThemeSurface" value="#3b4252">
+            </label>
+            <label class="color-item">
+              <span>Text</span>
+              <input type="color" data-setting="customThemeText" value="#eceff4">
+            </label>
+            <label class="color-item">
+              <span>Accent</span>
+              <input type="color" data-setting="customThemeAccent" value="#88c0d0">
+            </label>
+          </div>
+        </div>
+        -->
+      </section>
+
+      <section class="group">
+        <h2 class="group-title">Comment Controls</h2>
+        <label class="row">
+          <span class="row-label">Dim Action Bars<span class="row-hint">0.55 opacity until hovered</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="dimCommentActions">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Enhanced Thread Lines<span class="row-hint">Wider hit area &amp; hover highlight</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="enhanceThreadLines">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <section class="group">
+        <h2 class="group-title">Visual Hierarchy</h2>
+        <label class="row">
+          <span class="row-label">High-Contrast Body Text<span class="row-hint">#1A1A1B light / #D7DADC dark</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="highContrastText">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Thread Dividers &amp; Compact Chrome<span class="row-hint">16px dividers, tighter action/input</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="threadSpacing">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+
+      <section class="group">
+        <h2 class="group-title">Reading Ergonomics</h2>
+        <label class="row">
+          <span class="row-label">Sticky Post Title Header<span class="row-hint">Click bar to scroll to top</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="stickyHeader">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">Jump to Next OP (O)<span class="row-hint">O shortcut &amp; Next OP pill in header</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="opJump">
+            <span class="slider"></span>
+          </span>
+        </label>
+        <label class="row">
+          <span class="row-label">J / K Comment Navigation<span class="row-hint">Jump between top-level comments</span></span>
+          <span class="switch">
+            <input type="checkbox" role="switch" data-setting="keyboardNav">
+            <span class="slider"></span>
+          </span>
+        </label>
+      </section>
+    </main>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
